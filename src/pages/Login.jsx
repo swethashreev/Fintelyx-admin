@@ -1,6 +1,17 @@
+import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Landmark, AlertTriangle, LogOut, ShieldCheck } from 'lucide-react'
+import {
+  Landmark,
+  AlertTriangle,
+  LogOut,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  ArrowLeft,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { supabase } from '../lib/supabase'
 
 export default function Login() {
   const {
@@ -14,9 +25,108 @@ export default function Login() {
     signOut,
   } = useAuth()
 
+  const [mode, setMode] = useState('signin') // 'signin' | 'signup' | 'forgot'
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState(null)
+  const [formSuccess, setFormSuccess] = useState(null)
+
   if (!loading && user && isAdmin) {
     return <Navigate to="/dashboard" replace />
   }
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode)
+    setFormError(null)
+    setFormSuccess(null)
+  }
+
+  const handleSignIn = async (e) => {
+    e.preventDefault()
+    if (!supabase) {
+      setFormError('Supabase is not configured.')
+      return
+    }
+    setSubmitting(true)
+    setFormError(null)
+    setFormSuccess(null)
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      })
+      if (error) throw error
+    } catch (err) {
+      setFormError(err.message || 'Invalid email or password.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleSignUp = async (e) => {
+    e.preventDefault()
+    if (!supabase) {
+      setFormError('Supabase is not configured.')
+      return
+    }
+    if (password.length < 6) {
+      setFormError('Password must be at least 6 characters long.')
+      return
+    }
+    setSubmitting(true)
+    setFormError(null)
+    setFormSuccess(null)
+    try {
+      // Never pass or assign an admin role from the client.
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+          },
+        },
+      })
+      if (error) throw error
+      setFormSuccess(
+        'Account created. Please check your email to confirm your address. Admin Portal access requires administrator approval.'
+      )
+      setPassword('')
+    } catch (err) {
+      setFormError(err.message || 'Could not create account.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault()
+    if (!supabase) {
+      setFormError('Supabase is not configured.')
+      return
+    }
+    setSubmitting(true)
+    setFormError(null)
+    setFormSuccess(null)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/login`,
+      })
+      if (error) throw error
+      setFormSuccess(
+        'Password reset link sent. Please check your inbox for further instructions.'
+      )
+    } catch (err) {
+      setFormError(err.message || 'Could not send password reset email.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const activeError = formError || authError
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-white">
@@ -121,50 +231,281 @@ export default function Login() {
               </button>
             </div>
           ) : (
-            <div className="space-y-7">
+            <div className="space-y-6">
               <div>
+                {mode !== 'signin' && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signin')}
+                    className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 hover:text-teal-800"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back to sign in
+                  </button>
+                )}
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
-                  Welcome Back
+                  {mode === 'signin'
+                    ? 'Welcome Back'
+                    : mode === 'signup'
+                    ? 'Create Account'
+                    : 'Reset Password'}
                 </h2>
-                <p className="mt-2 text-sm text-slate-500">
-                  Sign in to your account to continue.
+                <p className="mt-1.5 text-sm text-slate-500">
+                  {mode === 'signin'
+                    ? 'Sign in to pick up right where you left off.'
+                    : mode === 'signup'
+                    ? 'Register an account. Admin access requires approval.'
+                    : 'Enter your email address to receive a reset link.'}
                 </p>
               </div>
 
-              {authError && (
+              {activeError && (
                 <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700">
-                  {authError}
+                  {activeError}
                 </div>
               )}
 
-              <div className="space-y-4">
-                <button
-                  type="button"
-                  onClick={signInWithGoogle}
-                  disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 hover:border-teal-600/50 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:opacity-60 transition shadow-sm"
-                >
-                  <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+              {formSuccess && (
+                <div className="flex items-start gap-2 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+                  <span>{formSuccess}</span>
+                </div>
+              )}
+
+              {mode === 'signin' && (
+                <form onSubmit={handleSignIn} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="login-email"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="login-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label
+                        htmlFor="login-password"
+                        className="block text-xs font-medium text-slate-700"
+                      >
+                        Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => switchMode('forgot')}
+                        className="text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="login-password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        className="w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting || loading}
+                    className="w-full rounded-lg bg-[#0b3b3c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0f4f50] focus:outline-none focus:ring-2 focus:ring-teal-600/30 disabled:opacity-60 transition shadow-sm"
+                  >
+                    {submitting ? 'Signing in...' : 'Sign In'}
+                  </button>
+                </form>
+              )}
+
+              {mode === 'signup' && (
+                <form onSubmit={handleSignUp} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="signup-name"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      Full Name
+                    </label>
+                    <input
+                      id="signup-name"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Your full name"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="signup-email"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="signup-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="signup-password"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="signup-password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="At least 6 characters"
+                        className="w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full rounded-lg bg-[#0b3b3c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0f4f50] focus:outline-none focus:ring-2 focus:ring-teal-600/30 disabled:opacity-60 transition shadow-sm"
+                  >
+                    {submitting ? 'Creating account...' : 'Create Account'}
+                  </button>
+                </form>
+              )}
+
+              {mode === 'forgot' && (
+                <form onSubmit={handleForgotPassword} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="forgot-email"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
-                  </svg>
-                  {loading ? 'Checking session...' : 'Continue with Google'}
-                </button>
-              </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full rounded-lg bg-[#0b3b3c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0f4f50] focus:outline-none focus:ring-2 focus:ring-teal-600/30 disabled:opacity-60 transition shadow-sm"
+                  >
+                    {submitting ? 'Sending link...' : 'Send Reset Link'}
+                  </button>
+                </form>
+              )}
+
+              {mode === 'signin' && (
+                <>
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-slate-200" />
+                    </div>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-white px-2.5 text-slate-400">or continue with</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={signInWithGoogle}
+                    disabled={loading}
+                    className="w-full inline-flex items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 hover:border-teal-600/50 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:opacity-60 transition shadow-sm"
+                  >
+                    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                      />
+                    </svg>
+                    {loading ? 'Checking session...' : 'Continue with Google'}
+                  </button>
+
+                  <p className="text-center text-xs text-slate-500">
+                    New to Fintelyx?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('signup')}
+                      className="font-semibold text-teal-700 hover:text-teal-800 hover:underline"
+                    >
+                      Create account
+                    </button>
+                  </p>
+                </>
+              )}
             </div>
           )}
         </div>

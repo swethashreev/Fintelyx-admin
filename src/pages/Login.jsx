@@ -17,7 +17,7 @@ export default function Login() {
   const {
     user,
     profile,
-    isAdmin,
+    canAccessPortal,
     loading,
     authError,
     isSupabaseConfigured,
@@ -34,7 +34,7 @@ export default function Login() {
   const [formError, setFormError] = useState(null)
   const [formSuccess, setFormSuccess] = useState(null)
 
-  if (!loading && user && isAdmin) {
+  if (!loading && user && canAccessPortal) {
     return <Navigate to="/dashboard" replace />
   }
 
@@ -198,7 +198,7 @@ export default function Login() {
                 restart the dev server.
               </p>
             </div>
-          ) : user && !loading && !isAdmin ? (
+          ) : user && !loading && !canAccessPortal ? (
             <div className="space-y-4">
               <div>
                 <h2 className="text-2xl font-semibold tracking-tight text-slate-900">

@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export default function ProtectedRoute() {
-  const { user, isAdmin, loading, isSupabaseConfigured } = useAuth()
+  const { user, canAccessPortal, loading, isSupabaseConfigured } = useAuth()
 
   if (loading) {
     return (
@@ -16,7 +16,7 @@ export default function ProtectedRoute() {
     )
   }
 
-  if (!isSupabaseConfigured || !user || !isAdmin) {
+  if (!isSupabaseConfigured || !user || !canAccessPortal) {
     return <Navigate to="/login" replace />
   }
 

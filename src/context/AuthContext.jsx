@@ -112,6 +112,9 @@ export function AuthProvider({ children }) {
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/dashboard`,
+        queryParams: {
+          prompt: 'select_account',
+        },
       },
     })
     if (error) setAuthError(error.message)
@@ -137,12 +140,16 @@ export function AuthProvider({ children }) {
 
   const loading = authLoading || profileLoading
   const isAdmin = profile?.role === 'admin'
+  const tempOpenAccess = import.meta.env.VITE_TEMP_OPEN_ACCESS === 'true'
+  const canAccessPortal = isAdmin || (tempOpenAccess && Boolean(session?.user))
 
   const value = {
     session,
     user: session?.user ?? null,
     profile,
     isAdmin,
+    tempOpenAccess,
+    canAccessPortal,
     loading,
     authError,
     isSupabaseConfigured,

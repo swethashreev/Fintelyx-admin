@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+  --color-teal-sidebar: #0b3b3c;
+  --color-teal-sidebar-hover: #134e4f;
+  --color-teal-sidebar-active: #0f6263;
+  --color-teal-brand: #0d9488;
+  --color-teal-accent: #14b8a6;
+  --color-workspace: #f4f6f8;
+}
+
+@layer base {
+  body {
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #f4f6f8;
+    color: #0f172a;
+  }
+}

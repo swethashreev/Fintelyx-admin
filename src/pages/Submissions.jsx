@@ -1,0 +1,555 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  FileCheck2,
+  Eye,
+  X,
+  AlertCircle,
+  CheckCircle2,
+  Search,
+  Lock,
+  Code2,
+  Table2,
+} from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../context/AuthContext'
+import { formatDateTime, shortId } from '../lib/formatters'
+import {
+  computeSectionSummary,
+  formatINR,
+  isSensitiveKey,
+  maskSensitiveValue,
+} from '../lib/financialCalculations'
+import { IMPORTANT_DISCLOSURE_TEXT } from '../data/checklistSections'
+import StatusBadge from '../components/StatusBadge'
+import EmptyState from '../components/EmptyState'
+
+function formatDisplayValue(key, value) {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (isSensitiveKey(key)) return maskSensitiveValue(value)
+  if (typeof value === 'object') return JSON.stringify(value)
+  const k = String(key || '').toLowerCase()
+  if (
+    typeof value === 'number' &&
+    (k.includes('amount') ||
+      k.includes('value') ||
+      k.includes('gross') ||
+      k.includes('net') ||
+      k.includes('emi') ||
+      k.includes('balance') ||
+      k.includes('premium') ||
+      k.includes('sum_assured') ||
+      k.includes('corpus') ||
+      k.includes('sip_required'))
+  ) {
+    return formatINR(value)
+  }
+  return String(value)
+}
+
+export default function Submissions() {
+  const { user } = useAuth()
+  const [submissions, setSubmissions] = useState([])
+  const [responses, setResponses] = useState([])
+  const [clients, setClients] = useState([])
+  const [sections, setSections] = useState([])
+  const [tab, setTab] = useState('submissions')
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const [selected, setSelected] = useState(null)
+  const [showRawJson, setShowRawJson] = useState(false)
+  const [reviewHistory, setReviewHistory] = useState([])
+  const [loadingHistory, setLoadingHistory] = useState(false)
+  const [reviewNote, setReviewNote] = useState('')
+  const [submittingReview, setSubmittingReview] = useState(false)
+  const [reviewSuccess, setReviewSuccess] = useState(null)
+
+  const loadData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [subsRes, respRes, clientsRes, sectionsRes] = await Promise.all([
+        supabase
+          .from('submission_records')
+          .select('id, client_id, section_id, response_id, submitted_by, snapshot, submitted_at')
+          .order('submitted_at', { ascending: false }),
+        supabase
+          .from('client_financial_responses')
+          .select('id, client_id, section_id, answers, status, saved_at, submitted_at')
+          .order('saved_at', { ascending: false }),
+        supabase.from('client_profiles').select('id, full_name, email'),
+        supabase.from('financial_checklist_sections').select('id, section_number, title'),
+      ])
+      const firstErr = subsRes.error || respRes.error || clientsRes.error || sectionsRes.error
+      if (firstErr) throw firstErr
+      setSubmissions(subsRes.data ?? [])
+      setResponses(respRes.data ?? [])
+      setClients(clientsRes.data ?? [])
+      setSections(sectionsRes.data ?? [])
+    } catch (err) {
+      setError(err.message || 'Failed to load submissions.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const clientMap = useMemo(() => {
+    const m = new Map()
+    clients.forEach((c) => m.set(c.id, c))
+    return m
+  }, [clients])
+
+  const sectionMap = useMemo(() => {
+    const m = new Map()
+    sections.forEach((s) => m.set(s.id, s))
+    return m
+  }, [sections])
+
+  const loadReviewHistory = async (item) => {
+    setLoadingHistory(true)
+    const { data } = await supabase
+      .from('activity_logs')
+      .select('id, actor_id, details, created_at')
+      .eq('client_id', item.client_id)
+      .eq('action', 'submission_reviewed')
+      .order('created_at', { ascending: false })
+      .limit(20)
+
+    const filtered = (data ?? []).filter(
+      (log) =>
+        log.details?.submission_id === item.id ||
+        log.details?.response_id === (item.response_id ?? item.id) ||
+        log.details?.section_id === item.section_id
+    )
+    setReviewHistory(filtered)
+    setLoadingHistory(false)
+  }
+
+  const openInspector = (item) => {
+    setSelected(item)
+    setShowRawJson(false)
+    setReviewNote('')
+    setReviewSuccess(null)
+    loadReviewHistory(item)
+  }
+
+  const filteredSubmissions = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return submissions
+    return submissions.filter((sub) => {
+      const c = clientMap.get(sub.client_id)
+      const s = sectionMap.get(sub.section_id)
+      return (
+        (c?.full_name || '').toLowerCase().includes(q) ||
+        (c?.email || '').toLowerCase().includes(q) ||
+        (s?.title || '').toLowerCase().includes(q)
+      )
+    })
+  }, [submissions, search, clientMap, sectionMap])
+
+  const filteredResponses = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return responses
+    return responses.filter((resp) => {
+      const c = clientMap.get(resp.client_id)
+      const s = sectionMap.get(resp.section_id)
+      return (
+        (c?.full_name || '').toLowerCase().includes(q) ||
+        (s?.title || '').toLowerCase().includes(q)
+      )
+    })
+  }, [responses, search, clientMap, sectionMap])
+
+  const handleLogReview = async (e) => {
+    e.preventDefault()
+    if (!selected || !user) return
+    setSubmittingReview(true)
+    setReviewSuccess(null)
+    setError(null)
+    try {
+      const { error: logErr } = await supabase.from('activity_logs').insert({
+        actor_id: user.id,
+        client_id: selected.client_id,
+        action: 'submission_reviewed',
+        details: {
+          submission_id: selected.id,
+          response_id: selected.response_id ?? selected.id,
+          section_id: selected.section_id,
+          note: reviewNote.trim(),
+        },
+      })
+      if (logErr) throw logErr
+      setReviewSuccess('Review logged in activity_logs.')
+      setReviewNote('')
+      await loadReviewHistory(selected)
+    } catch (err) {
+      setError(err.message || 'Failed to log review.')
+    } finally {
+      setSubmittingReview(false)
+    }
+  }
+
+  const selectedSection = selected ? sectionMap.get(selected.section_id) : null
+  const selectedPayload = selected ? selected.snapshot ?? selected.answers ?? {} : {}
+  const summaryItems = selectedSection
+    ? computeSectionSummary(selectedSection.section_number, selectedPayload)
+    : []
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+            Submissions & Reviews
+          </h1>
+          <p className="text-xs text-slate-500">
+            Structured review of client submissions with masked sensitive IDs, INR summaries, and
+            audit-logged review notes.
+          </p>
+        </div>
+        <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setTab('submissions')}
+            className={`rounded px-3 py-1 text-xs font-medium transition ${
+              tab === 'submissions' ? 'bg-[#0b3b3c] text-white' : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            Submission History ({submissions.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('responses')}
+            className={`rounded px-3 py-1 text-xs font-medium transition ${
+              tab === 'responses' ? 'bg-[#0b3b3c] text-white' : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            Current Responses ({responses.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Filter bar */}
+      <div className="rounded-md border border-slate-200 bg-white p-3">
+        <div className="relative max-w-sm">
+          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter by client name or section..."
+            className="w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs focus:border-teal-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="rounded-md border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+          Loading submission records...
+        </div>
+      ) : tab === 'submissions' ? (
+        filteredSubmissions.length === 0 ? (
+          <EmptyState
+            icon={FileCheck2}
+            title="No submission records found"
+            description="Submitted client sections will appear here."
+          />
+        ) : (
+          <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+            <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-4 py-2.5">Client</th>
+                  <th className="px-4 py-2.5">Checklist Section</th>
+                  <th className="px-4 py-2.5">Response ID</th>
+                  <th className="px-4 py-2.5">Submitted At</th>
+                  <th className="px-4 py-2.5 text-right">Inspect</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredSubmissions.map((sub) => {
+                  const client = clientMap.get(sub.client_id)
+                  const section = sectionMap.get(sub.section_id)
+                  return (
+                    <tr key={sub.id} className="hover:bg-slate-50/80">
+                      <td className="px-4 py-2.5">
+                        <p className="font-semibold text-slate-900">
+                          {client?.full_name || shortId(sub.client_id)}
+                        </p>
+                        <p className="text-[11px] text-slate-500">{client?.email || ''}</p>
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-700">
+                        {section
+                          ? `S${section.section_number}: ${section.title}`
+                          : shortId(sub.section_id)}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-slate-500">
+                        {shortId(sub.response_id)}…
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-500">
+                        {formatDateTime(sub.submitted_at)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openInspector(sub)}
+                          className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"
+                        >
+                          <Eye className="h-3 w-3" /> Review
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : filteredResponses.length === 0 ? (
+        <EmptyState
+          icon={FileCheck2}
+          title="No client responses found"
+          description="Draft and submitted responses will appear here."
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+          <table className="min-w-full divide-y divide-slate-200 text-xs">
+            <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5">Client</th>
+                <th className="px-4 py-2.5">Checklist Section</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5">Saved At</th>
+                <th className="px-4 py-2.5 text-right">Inspect</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredResponses.map((resp) => {
+                const client = clientMap.get(resp.client_id)
+                const section = sectionMap.get(resp.section_id)
+                return (
+                  <tr key={resp.id} className="hover:bg-slate-50/80">
+                    <td className="px-4 py-2.5 font-semibold text-slate-900">
+                      {client?.full_name || shortId(resp.client_id)}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-700">
+                      {section
+                        ? `S${section.section_number}: ${section.title}`
+                        : shortId(resp.section_id)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <StatusBadge status={resp.status} />
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-500">
+                      {formatDateTime(resp.saved_at)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openInspector({
+                            ...resp,
+                            snapshot: resp.answers,
+                            response_id: resp.id,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"
+                      >
+                        <Eye className="h-3 w-3" /> Review
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Structured Review Modal */}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-3xl rounded-md bg-white p-5 shadow-lg border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100 gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  {selectedSection
+                    ? `Section ${selectedSection.section_number}: ${selectedSection.title}`
+                    : 'Submission Snapshot'}
+                </h2>
+                <p className="text-[11px] text-slate-500 font-mono">
+                  response_id: {selected.response_id ?? selected.id}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowRawJson((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  {showRawJson ? (
+                    <>
+                      <Table2 className="h-3 w-3" /> Structured
+                    </>
+                  ) : (
+                    <>
+                      <Code2 className="h-3 w-3" /> Raw JSON
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="rounded p-1 text-slate-400 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Calculated Financial Summary */}
+            {summaryItems.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {summaryItems.map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-md border border-teal-200 bg-teal-50/60 px-3 py-2"
+                  >
+                    <p className="text-[10px] font-medium uppercase tracking-wide text-teal-800">
+                      {item.label}
+                    </p>
+                    <p className="text-sm font-bold text-slate-900 mt-0.5 tabular-nums">
+                      {item.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Section 12 Verbatim Disclosure */}
+            {selectedSection?.section_number === 12 && (
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 whitespace-pre-line leading-relaxed">
+                <p className="font-semibold text-slate-900 mb-1.5">Important Disclosure</p>
+                {IMPORTANT_DISCLOSURE_TEXT}
+              </div>
+            )}
+
+            {/* Body: Structured Table or Raw JSON */}
+            {showRawJson ? (
+              <pre className="rounded-md bg-slate-950 text-slate-100 p-3.5 text-[11px] overflow-x-auto max-h-72">
+                {JSON.stringify(selectedPayload, null, 2)}
+              </pre>
+            ) : Object.keys(selectedPayload).length === 0 ? (
+              <p className="text-xs text-slate-500 py-4 text-center">No answers recorded.</p>
+            ) : (
+              <div className="overflow-x-auto rounded-md border border-slate-200">
+                <table className="min-w-full divide-y divide-slate-100 text-xs">
+                  <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2 w-1/3">Field</th>
+                      <th className="px-3 py-2">Submitted Value</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {Object.entries(selectedPayload).map(([key, value]) => (
+                      <tr key={key} className="hover:bg-slate-50/70">
+                        <td className="px-3 py-2 font-medium text-slate-700">
+                          <span className="inline-flex items-center gap-1.5">
+                            {key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                            {isSensitiveKey(key) && (
+                              <Lock
+                                className="h-3 w-3 text-amber-600"
+                                title="Masked sensitive identifier"
+                              />
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-slate-900 break-words">
+                          {formatDisplayValue(key, value)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Previous Review Notes */}
+            <div className="border-t border-slate-100 pt-3.5 space-y-2">
+              <h3 className="text-xs font-semibold text-slate-800">Previous Review Notes</h3>
+              {loadingHistory ? (
+                <p className="text-[11px] text-slate-400">Loading review history...</p>
+              ) : reviewHistory.length === 0 ? (
+                <p className="text-[11px] text-slate-400">No review notes recorded yet.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {reviewHistory.map((log) => (
+                    <div
+                      key={log.id}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                    >
+                      <p className="text-slate-800">{log.details?.note || '—'}</p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        By {shortId(log.actor_id)}… · {formatDateTime(log.created_at)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Add Review Note Form */}
+            <form onSubmit={handleLogReview} className="space-y-2.5 border-t border-slate-100 pt-3.5">
+              <label className="block text-[11px] font-semibold text-slate-700">
+                Record Admin Review Note (stored in activity_logs)
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={reviewNote}
+                onChange={(e) => setReviewNote(e.target.value)}
+                placeholder="Enter review findings or follow-up notes..."
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+              />
+              {reviewSuccess && (
+                <div className="flex items-center gap-2 text-xs text-emerald-700">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>{reviewSuccess}</span>
+                </div>
+              )}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50] disabled:opacity-60"
+                >
+                  {submittingReview ? 'Logging...' : 'Record Review'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

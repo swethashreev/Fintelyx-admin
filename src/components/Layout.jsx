@@ -1,0 +1,281 @@
+import { useState, useRef, useEffect } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import {
+  LayoutDashboard,
+  Users,
+  UserCheck,
+  Link2,
+  ClipboardList,
+  FileCheck2,
+  Activity,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  Search,
+  Bell,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Landmark,
+} from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+
+const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/advisers', label: 'Advisers', icon: UserCheck },
+  { to: '/clients', label: 'Clients', icon: Users },
+  { to: '/assignments', label: 'Assignments', icon: Link2 },
+  { to: '/checklists', label: 'Financial Checklists', icon: ClipboardList },
+  { to: '/submissions', label: 'Submissions', icon: FileCheck2 },
+  { to: '/activity', label: 'Activity Logs', icon: Activity },
+  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+export default function Layout() {
+  const { profile, user, signOut } = useAuth()
+  const navigate = useNavigate()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [globalSearch, setGlobalSearch] = useState('')
+  const dropdownRef = useRef(null)
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const handleLogout = async () => {
+    await signOut()
+    navigate('/login', { replace: true })
+  }
+
+  const handleGlobalSearchSubmit = (e) => {
+    e.preventDefault()
+    if (!globalSearch.trim()) return
+    navigate('/clients')
+  }
+
+  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'Admin'
+  const initials = displayName
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+  const sidebarContent = (isMobile = false) => (
+    <div className="flex h-full flex-col bg-[#0b3b3c] text-slate-200 select-none">
+      {/* Brand */}
+      <div className="flex h-14 items-center justify-between px-4 border-b border-white/10">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="h-8 w-8 rounded-md bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shrink-0">
+            <Landmark className="h-4 w-4" />
+          </div>
+          {(!collapsed || isMobile) && (
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white tracking-tight leading-none">
+                Fintelyx
+              </p>
+              <p className="text-[10px] font-medium text-teal-300/90 uppercase tracking-wider mt-0.5">
+                Admin Portal
+              </p>
+            </div>
+          )}
+        </div>
+        {isMobile ? (
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="rounded p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+            aria-label="Close navigation"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            className="rounded p-1 text-teal-200/70 hover:bg-white/10 hover:text-white transition"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Nav links */}
+      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5">
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            title={collapsed && !isMobile ? label : undefined}
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
+                isActive
+                  ? 'bg-[#0f6263] text-white border-l-2 border-teal-300'
+                  : 'text-slate-300 hover:bg-white/8 hover:text-white border-l-2 border-transparent'
+              } ${collapsed && !isMobile ? 'justify-center px-0' : ''}`
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            {(!collapsed || isMobile) && <span className="truncate">{label}</span>}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Bottom logout */}
+      <div className="border-t border-white/10 p-2.5">
+        <button
+          type="button"
+          onClick={handleLogout}
+          title={collapsed && !isMobile ? 'Logout' : undefined}
+          className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-slate-300 hover:bg-white/10 hover:text-white transition ${
+            collapsed && !isMobile ? 'justify-center px-0' : ''
+          }`}
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {(!collapsed || isMobile) && <span>Logout</span>}
+        </button>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-screen bg-[#f4f6f8] flex">
+      {/* Desktop sidebar */}
+      <aside
+        className={`hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col transition-all duration-200 z-30 ${
+          collapsed ? 'lg:w-16' : 'lg:w-60'
+        }`}
+      >
+        {sidebarContent(false)}
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/50"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-50 w-60 max-w-[80vw] flex flex-col">
+            {sidebarContent(true)}
+          </aside>
+        </div>
+      )}
+
+      {/* Main area */}
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${
+          collapsed ? 'lg:pl-16' : 'lg:pl-60'
+        }`}
+      >
+        {/* Compact Topbar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+              aria-label="Open navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
+            <form onSubmit={handleGlobalSearchSubmit} className="relative w-full max-w-sm hidden sm:block">
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Search clients, advisers, sections..."
+                className="w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+              />
+            </form>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/activity')}
+              className="relative rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+              title="Activity notifications"
+              aria-label="Activity notifications"
+            >
+              <Bell className="h-4 w-4" />
+            </button>
+
+            <div className="h-6 w-px bg-slate-200" />
+
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                className="flex items-center gap-2 rounded-md py-1 px-1.5 hover:bg-slate-100 transition"
+              >
+                <div className="h-7 w-7 rounded-md bg-[#0b3b3c] text-teal-200 text-[11px] font-semibold flex items-center justify-center">
+                  {initials}
+                </div>
+                <div className="hidden md:block text-left leading-tight">
+                  <p className="text-xs font-semibold text-slate-800 max-w-[140px] truncate">
+                    {displayName}
+                  </p>
+                  <p className="text-[10px] text-slate-500 capitalize">
+                    {profile?.role || 'admin'}
+                  </p>
+                </div>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400 hidden md:block" />
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 mt-1.5 w-48 rounded-md border border-slate-200 bg-white shadow-md py-1 z-40">
+                  <div className="px-3 py-2 border-b border-slate-100">
+                    <p className="text-xs font-semibold text-slate-800 truncate">{displayName}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      navigate('/settings')
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-slate-400" />
+                    Account Settings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-xs text-rose-600 hover:bg-rose-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 max-w-[1440px] w-full mx-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

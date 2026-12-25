@@ -71,19 +71,19 @@ export default function Layout() {
     .toUpperCase()
 
   const sidebarContent = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-[#0b3b3c] text-slate-200 select-none">
+    <div className="flex h-full flex-col bg-navy text-white/80 select-none">
       {/* Brand */}
       <div className="flex h-14 items-center justify-between px-4 border-b border-white/10">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 rounded-md bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shrink-0">
+          <div className="h-8 w-8 rounded-lg bg-gold/15 border border-gold/40 flex items-center justify-center text-gold-light shrink-0">
             <Landmark className="h-4 w-4" />
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white tracking-tight leading-none">
+              <p className="font-serif text-sm font-semibold text-white tracking-tight leading-none">
                 Fintelyx
               </p>
-              <p className="text-[10px] font-medium text-teal-300/90 uppercase tracking-wider mt-0.5">
+              <p className="text-[10px] font-medium text-gold-light/90 uppercase tracking-[0.16em] mt-0.5">
                 Admin Portal
               </p>
             </div>
@@ -93,7 +93,7 @@ export default function Layout() {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded p-1 text-white/65 hover:bg-white/10 hover:text-white"
             aria-label="Close navigation"
           >
             <X className="h-4 w-4" />
@@ -102,7 +102,7 @@ export default function Layout() {
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="rounded p-1 text-teal-200/70 hover:bg-white/10 hover:text-white transition"
+            className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white transition"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
@@ -116,7 +116,7 @@ export default function Layout() {
       </div>
 
       {/* Nav links */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 subtle-scroll">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -124,10 +124,10 @@ export default function Layout() {
             title={collapsed && !isMobile ? label : undefined}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
+              `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition ${
                 isActive
-                  ? 'bg-[#0f6263] text-white border-l-2 border-teal-300'
-                  : 'text-slate-300 hover:bg-white/8 hover:text-white border-l-2 border-transparent'
+                  ? 'bg-navy-light text-white border-l-2 border-gold'
+                  : 'text-white/70 hover:bg-white/8 hover:text-white border-l-2 border-transparent'
               } ${collapsed && !isMobile ? 'justify-center px-0' : ''}`
             }
           >
@@ -143,7 +143,7 @@ export default function Layout() {
           type="button"
           onClick={handleLogout}
           title={collapsed && !isMobile ? 'Logout' : undefined}
-          className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-slate-300 hover:bg-white/10 hover:text-white transition ${
+          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-white/70 hover:bg-white/10 hover:text-white transition ${
             collapsed && !isMobile ? 'justify-center px-0' : ''
           }`}
         >
@@ -155,7 +155,7 @@ export default function Layout() {
   )
 
   return (
-    <div className="min-h-screen bg-[#f4f6f8] flex">
+    <div className="min-h-screen bg-ivory flex">
       {/* Desktop sidebar */}
       <aside
         className={`hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col transition-all duration-200 z-30 ${
@@ -185,25 +185,25 @@ export default function Layout() {
         }`}
       >
         {/* Compact Topbar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-warm-border bg-white px-4 sm:px-6">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+              className="lg:hidden rounded-md p-1.5 text-slate-muted hover:bg-ivory hover:text-navy"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             <form onSubmit={handleGlobalSearchSubmit} className="relative w-full max-w-sm hidden sm:block">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-slate-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Search clients, advisers, sections..."
-                className="w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-warm-border bg-ivory/60 pl-8 pr-3 py-1.5 text-xs text-navy placeholder:text-slate-muted/80 focus:border-gold focus:bg-white focus:outline-none focus:ring-2 focus:ring-gold/15"
               />
             </form>
           </div>
@@ -212,22 +212,22 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => navigate('/activity')}
-              className="relative rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+              className="relative rounded-lg p-1.5 text-slate-muted hover:bg-ivory hover:text-navy transition"
               title="Activity notifications"
               aria-label="Activity notifications"
             >
               <Bell className="h-4 w-4" />
             </button>
 
-            <div className="h-6 w-px bg-slate-200" />
+            <div className="h-6 w-px bg-warm-border" />
 
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-md py-1 px-1.5 hover:bg-slate-100 transition"
+                className="flex items-center gap-2 rounded-lg py-1 px-1.5 hover:bg-ivory transition"
               >
-                <div className="h-7 w-7 rounded-md bg-[#0b3b3c] text-teal-200 text-[11px] font-semibold flex items-center justify-center">
+                <div className="h-7 w-7 rounded-lg bg-navy text-gold-light text-[11px] font-semibold flex items-center justify-center">
                   {initials}
                 </div>
                 <div className="hidden md:block text-left leading-tight">

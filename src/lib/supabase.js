@@ -1,16 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
+// Frontend-only mode: exports the local in-memory / localStorage mock client.
+// No Supabase backend requests, keys, or network calls are made.
+import { mockSupabase } from './mockSupabase'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
-
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : null
+export const isSupabaseConfigured = true
+export const supabase = mockSupabase

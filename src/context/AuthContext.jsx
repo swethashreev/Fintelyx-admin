@@ -1,159 +1,132 @@
-import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
-import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { createContext, useContext, useState, useCallback } from 'react'
+import { supabase } from '../lib/supabase'
+import { DEMO_ACCOUNTS } from '../lib/mockSupabase'
 
+// Prototype-only simulated authentication (frontend-only, NOT real security).
+const SESSION_KEY = 'fintelyx_demo_session_v1'
 const AuthContext = createContext(null)
 
-export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null)
-  const [profile, setProfile] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
-  const [profileLoading, setProfileLoading] = useState(false)
-  const [authError, setAuthError] = useState(null)
-  const requestIdRef = useRef(0)
-
-  const loadProfile = useCallback(async (userId) => {
-    const requestId = ++requestIdRef.current
-
-    if (!supabase || !userId) {
-      if (requestId === requestIdRef.current) {
-        setProfile(null)
-        setProfileLoading(false)
-      }
-      return null
-    }
-
-    setProfileLoading(true)
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, full_name, role, created_at, updated_at')
-      .eq('id', userId)
-      .maybeSingle()
-
-    // Ignore stale responses after logout or account switches.
-    if (requestId !== requestIdRef.current) {
-      return null
-    }
-
-    if (error) {
-      setAuthError(error.message)
-      setProfile(null)
-      setProfileLoading(false)
-      return null
-    }
-
-    if (!data) {
-      setAuthError(`No profile record found in public.profiles for user ID ${userId}.`)
-      setProfile(null)
-      setProfileLoading(false)
-      return null
-    }
-
-    setProfile(data)
-    setAuthError(null)
-    setProfileLoading(false)
-    return data
-  }, [])
-
-  // 1. Track auth session changes without awaiting DB queries inside onAuthStateChange.
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      setAuthLoading(false)
-      return
-    }
-
-    let active = true
-
-    supabase.auth.getSession().then(({ data: { session: current }, error }) => {
-      if (!active) return
-      if (error) setAuthError(error.message)
-      setSession(current ?? null)
-      if (!current?.user) {
-        requestIdRef.current += 1
-        setProfile(null)
-        setProfileLoading(false)
-      }
-      setAuthLoading(false)
-    })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!active) return
-      setSession(nextSession ?? null)
-      if (!nextSession?.user) {
-        requestIdRef.current += 1
-        setProfile(null)
-        setProfileLoading(false)
-      }
-      setAuthLoading(false)
-    })
-
-    return () => {
-      active = false
-      subscription.unsubscribe()
-    }
-  }, [])
-
-  // 2. Fetch the profile separately whenever the authenticated user ID changes.
-  const userId = session?.user?.id ?? null
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return
-    if (!userId) {
-      requestIdRef.current += 1
-      setProfile(null)
-      setProfileLoading(false)
-      return
-    }
-    loadProfile(userId)
-  }, [userId, loadProfile])
-
-  const signInWithGoogle = async () => {
-    if (!supabase) return { error: new Error('Supabase is not configured.') }
-    setAuthError(null)
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/dashboard`,
-        queryParams: {
-          prompt: 'select_account',
-        },
-      },
-    })
-    if (error) setAuthError(error.message)
-    return { error }
-  }
-
-  const signOut = async () => {
-    if (!supabase) return
-    requestIdRef.current += 1
-    await supabase.auth.signOut()
-    setSession(null)
-    setProfile(null)
-    setProfileLoading(false)
-    setAuthError(null)
-  }
-
-  const refreshProfile = async () => {
-    if (userId) {
-      return loadProfile(userId)
-    }
+function readDemoSession() {
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
     return null
   }
+}
 
-  const loading = authLoading || profileLoading
-  const isAdmin = profile?.role === 'admin'
-  const tempOpenAccess = import.meta.env.VITE_TEMP_OPEN_ACCESS === 'true'
-  const canAccessPortal = isAdmin || (tempOpenAccess && Boolean(session?.user))
+function writeDemoSession(account) {
+  try {
+    if (account) {
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify(account))
+    } else {
+      window.localStorage.removeItem(SESSION_KEY)
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function buildStateForAccount(account) {
+  if (!account) return { user: null, profile: null, clientProfile: null }
+  return {
+    user: { id: account.id, email: account.email },
+    profile: {
+      id: account.id,
+      full_name: account.full_name,
+      role: account.role,
+    },
+    clientProfile:
+      account.role === 'client'
+        ? {
+            id: 'client-claire-vance',
+            user_id: account.id,
+            full_name: account.full_name,
+            email: account.email,
+            phone: '+91 98000 01482',
+            status: 'in_progress',
+            completion: 25,
+          }
+        : null,
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [account, setAccount] = useState(() => readDemoSession())
+  const [authError, setAuthError] = useState(null)
+
+  const { user, profile, clientProfile } = buildStateForAccount(account)
+
+  const signInWithPassword = useCallback(async (email, password) => {
+    setAuthError(null)
+    const normalizedEmail = String(email || '').trim().toLowerCase()
+    const match = DEMO_ACCOUNTS.find(
+      (a) => a.email.toLowerCase() === normalizedEmail && a.password === String(password || '')
+    )
+
+    if (!match) {
+      const msg =
+        'Invalid demo credentials. Use one of the fictional demo accounts shown on this page.'
+      setAuthError(msg)
+      return { data: null, error: new Error(msg) }
+    }
+
+    const sessionObj = {
+      id: match.id,
+      email: match.email,
+      full_name: match.full_name,
+      role: match.role,
+    }
+    writeDemoSession(sessionObj)
+    setAccount(sessionObj)
+
+    return {
+      data: {
+        user: { id: sessionObj.id, email: sessionObj.email },
+        profile: { id: sessionObj.id, full_name: sessionObj.full_name, role: sessionObj.role },
+      },
+      error: null,
+    }
+  }, [])
+
+  const signOut = useCallback(async () => {
+    writeDemoSession(null)
+    setAccount(null)
+    setAuthError(null)
+  }, [])
+
+  const refreshProfile = useCallback(async () => {
+    if (!account) return null
+    if (account.role === 'client') {
+      const { data } = await supabase
+        .from('client_profiles')
+        .select('id, user_id, full_name, email, phone, status, completion, last_activity_at')
+        .eq('user_id', account.id)
+        .maybeSingle()
+      return data ?? null
+    }
+    return profile
+  }, [account, profile])
+
+  const role = profile?.role ?? null
+  const isAdmin = role === 'admin'
+  const isClient = role === 'client'
+  const canAccessPortal = isAdmin
 
   const value = {
-    session,
-    user: session?.user ?? null,
+    session: user ? { user } : null,
+    user,
     profile,
+    clientProfile,
+    role,
     isAdmin,
-    tempOpenAccess,
+    isAdviser: false,
+    isClient,
     canAccessPortal,
-    loading,
+    loading: false,
     authError,
-    isSupabaseConfigured,
-    signInWithGoogle,
+    isSupabaseConfigured: true,
+    signInWithPassword,
     signOut,
     refreshProfile,
   }

@@ -210,24 +210,27 @@ export default function Clients() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006b5e]">
+            Client Directory
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0d2c26]">
             Client Management
           </h1>
-          <p className="text-xs text-slate-500">
-            {clients.length} total client profile{clients.length === 1 ? '' : 's'} managed via{' '}
-            <code className="bg-slate-200/70 px-1 rounded text-[11px]">save_client_profile()</code>.
+          <p className="mt-1 text-sm text-[#71827c]">
+            {clients.length} total client profile{clients.length === 1 ? '' : 's'} with onboarding
+            status and questionnaire progress.
           </p>
         </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={filteredClients.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce8e3] bg-white px-3.5 py-2 text-xs font-semibold text-[#263a35] shadow-[var(--shadow-card)] hover:bg-[#f7faf9] disabled:opacity-50 transition cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
@@ -235,7 +238,7 @@ export default function Clients() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50] transition"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d2c26] px-4 py-2 text-xs font-semibold text-white shadow-[var(--shadow-card)] hover:bg-[#155b50] transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Client
@@ -244,16 +247,16 @@ export default function Clients() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+        <div className="flex items-start gap-2 rounded-lg border border-[#c53030]/25 bg-[#fdf2f2] px-4 py-3 text-xs text-[#c53030]">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Filter Toolbar */}
-      <div className="rounded-md border border-slate-200 bg-white p-3 flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center">
+      <div className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[var(--shadow-card)] flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-[#71827c] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -555,7 +558,7 @@ export default function Clients() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50] disabled:opacity-60"
+                  className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Client'}
                 </button>

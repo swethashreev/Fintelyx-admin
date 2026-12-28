@@ -188,15 +188,18 @@ export default function Checklists() {
     CHECKLIST_SECTIONS.find((t) => t.section_number === Number(sectionNumber)) ?? null
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006b5e]">
+            Questionnaire Configuration
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0d2c26]">
             Financial Checklists
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="mt-1 text-sm text-[#71827c]">
             {sections.length} of 12 sections configured ({publishedCount} published) in{' '}
-            <code className="bg-slate-200/70 px-1 rounded text-[11px]">
+            <code className="bg-[#ebeff5] px-1.5 py-0.5 rounded text-[11px] text-[#263a35]">
               financial_checklist_sections
             </code>
             .
@@ -217,7 +220,7 @@ export default function Checklists() {
             type="button"
             onClick={openCreate}
             disabled={sections.length >= 12}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50] disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-50 transition"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Section
@@ -304,7 +307,7 @@ export default function Checklists() {
                   <button
                     type="button"
                     onClick={() => openEdit(section)}
-                    className="inline-flex items-center gap-1 rounded bg-[#0b3b3c] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#0f4f50]"
+                    className="inline-flex items-center gap-1 rounded bg-[#0d2c26] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#155b50]"
                   >
                     <Pencil className="h-3 w-3" /> Edit
                   </button>
@@ -427,7 +430,7 @@ export default function Checklists() {
                   setViewingSection(null)
                   openEdit(target)
                 }}
-                className="rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50]"
+                className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50]"
               >
                 Edit JSON Schema
               </button>
@@ -515,7 +518,7 @@ export default function Checklists() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50] disabled:opacity-60"
+                  className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Section'}
                 </button>

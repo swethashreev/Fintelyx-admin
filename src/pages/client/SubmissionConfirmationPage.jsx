@@ -59,19 +59,19 @@ export default function SubmissionConfirmationPage() {
             <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
 
-          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-dark">
-            Demo Submission Complete
+          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#006b5e]">
+            Submission Complete
           </p>
-          <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-navy">
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#0d2c26]">
             Thank you, {submission.clientName.split(' ')[0]}
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-body">
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#71827c]">
             Your sample Fintelyx financial planning questionnaire has been successfully submitted
             within this prototype environment. No live advisory record was transmitted.
           </p>
 
           {/* Receipt Summary Box */}
-          <dl className="mt-8 grid grid-cols-1 gap-4 rounded-2xl border border-warm-border bg-ivory/75 p-5 text-left sm:grid-cols-2">
+          <dl className="mt-8 grid grid-cols-1 gap-4 rounded-xl border border-[#dce8e3] bg-[#f7faf9] p-5 text-left sm:grid-cols-2">
             <div>
               <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-muted">
                 Reference ID

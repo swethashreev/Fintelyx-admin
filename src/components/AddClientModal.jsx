@@ -146,7 +146,7 @@ export default function AddClientModal({ open, onClose, onSaved }) {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50] disabled:opacity-60"
+              className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save Client'}
             </button>

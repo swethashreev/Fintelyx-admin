@@ -10,12 +10,10 @@ import {
   LockKeyhole,
   Mail,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react'
 import BrandLogo from '../../components/client/BrandLogo'
 import Button from '../../components/client/Button'
 import { useAuth } from '../../context/AuthContext'
-import { DEMO_CREDENTIALS } from '../../data/client/demoClientData'
 
 export default function ClientLoginPage() {
   const [email, setEmail] = useState('')
@@ -45,8 +43,6 @@ export default function ClientLoginPage() {
 
     if (!password) {
       nextErrors.password = 'Please enter your password.'
-    } else if (password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.'
     }
 
     return nextErrors
@@ -66,7 +62,7 @@ export default function ClientLoginPage() {
     }
 
     setSubmitting(true)
-    const { data, error } = await signInWithPassword(email.trim(), password)
+    const { data, error } = await signInWithPassword(email.trim(), password, 'client')
     setSubmitting(false)
 
     if (error) {
@@ -84,13 +80,6 @@ export default function ClientLoginPage() {
     }
   }
 
-  const handleFillDemo = () => {
-    setEmail(DEMO_CREDENTIALS.email)
-    setPassword(DEMO_CREDENTIALS.password)
-    setErrors({})
-    setAuthError('')
-  }
-
   return (
     <div className="relative min-h-screen bg-ivory lg:grid lg:grid-cols-12">
       <Link
@@ -101,8 +90,8 @@ export default function ClientLoginPage() {
       >
         <Home className="h-4 w-4" aria-hidden="true" />
       </Link>
-      {/* Left editorial navy panel */}
-      <section className="hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between bg-navy px-12 py-12 text-white relative overflow-hidden">
+      {/* Left editorial deep forest-green panel */}
+      <section className="hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between bg-[#0d2c26] px-12 py-12 text-white relative overflow-hidden">
         <div
           className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full border border-gold/15"
           aria-hidden="true"
@@ -155,15 +144,15 @@ export default function ClientLoginPage() {
             <BrandLogo variant="dark" />
           </div>
 
-          <div className="rounded-2xl border border-warm-border bg-white p-7 shadow-card sm:p-9">
+          <div className="rounded-xl border border-[#dce8e3] bg-white p-7 shadow-[var(--shadow-card)] sm:p-9">
             <div className="mb-7">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-dark">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#006b5e]">
                 Client Sign In
               </p>
-              <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-navy">
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#0d2c26]">
                 Welcome back
               </h2>
-              <p className="mt-1.5 text-sm text-slate-muted">
+              <p className="mt-1.5 text-sm text-[#71827c]">
                 Access your Fintelyx financial planning checklist and saved progress.
               </p>
             </div>
@@ -274,42 +263,6 @@ export default function ClientLoginPage() {
                 )}
               </Button>
             </form>
-
-            {/* Demo Credentials Panel */}
-            <div className="mt-6 rounded-xl border border-gold/30 bg-gold-soft/45 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-navy">
-                    <Sparkles className="h-3.5 w-3.5 text-gold-dark" aria-hidden="true" />
-                    Fictional Demo Credentials
-                  </p>
-                  <div className="mt-2 space-y-1 text-xs text-slate-body">
-                    <p>
-                      Email:{' '}
-                      <code className="rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-medium text-navy">
-                        {DEMO_CREDENTIALS.email}
-                      </code>
-                    </p>
-                    <p>
-                      Password:{' '}
-                      <code className="rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-medium text-navy">
-                        {DEMO_CREDENTIALS.password}
-                      </code>
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                fullWidth
-                className="mt-3"
-                onClick={handleFillDemo}
-              >
-                Use Demo Credentials
-              </Button>
-            </div>
           </div>
 
           <p className="mt-5 text-center text-xs text-slate-muted">

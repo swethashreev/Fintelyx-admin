@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { ThemeProvider } from './context/ThemeContext'
 import { ClientPortalProvider } from './context/ClientPortalContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
@@ -77,8 +78,9 @@ function ClientPortalWrapper() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
         <Routes>
           {/* Main Welcome / Portal Selection Page (public root; authenticated users go straight to their dashboard) */}
           <Route path="/" element={<PublicWelcomeRoute />} />
@@ -147,7 +149,8 @@ export default function App() {
 
           <Route path="*" element={<RoleHomeRedirect />} />
         </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }

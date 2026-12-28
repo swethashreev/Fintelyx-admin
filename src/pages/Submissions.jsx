@@ -202,23 +202,25 @@ export default function Submissions() {
     : []
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
-            Submissions & Reviews
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006b5e]">
+            Review Workspace
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0d2c26]">
+            Submissions &amp; Reviews
           </h1>
-          <p className="text-xs text-slate-500">
-            Structured review of client submissions with masked sensitive IDs, INR summaries, and
-            audit-logged review notes.
+          <p className="mt-1 text-sm text-[#71827c]">
+            Inspect client submissions, financial summaries, and audit-logged review notes.
           </p>
         </div>
-        <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 self-start sm:self-auto">
+        <div className="inline-flex rounded-lg border border-[#dce8e3] bg-white p-1 shadow-[var(--shadow-card)] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setTab('submissions')}
-            className={`rounded px-3 py-1 text-xs font-medium transition ${
-              tab === 'submissions' ? 'bg-[#0b3b3c] text-white' : 'text-slate-600 hover:bg-slate-50'
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              tab === 'submissions' ? 'bg-[#0d2c26] text-white' : 'text-[#71827c] hover:text-[#0d2c26]'
             }`}
           >
             Submission History ({submissions.length})
@@ -226,8 +228,8 @@ export default function Submissions() {
           <button
             type="button"
             onClick={() => setTab('responses')}
-            className={`rounded px-3 py-1 text-xs font-medium transition ${
-              tab === 'responses' ? 'bg-[#0b3b3c] text-white' : 'text-slate-600 hover:bg-slate-50'
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              tab === 'responses' ? 'bg-[#0d2c26] text-white' : 'text-[#71827c] hover:text-[#0d2c26]'
             }`}
           >
             Current Responses ({responses.length})
@@ -236,28 +238,28 @@ export default function Submissions() {
       </div>
 
       {/* Filter bar */}
-      <div className="rounded-md border border-slate-200 bg-white p-3">
+      <div className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[var(--shadow-card)]">
         <div className="relative max-w-sm">
-          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-[#71827c] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by client name or section..."
-            className="w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs focus:border-teal-600 focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#dce8e3] bg-[#f7faf9]/60 pl-9 pr-3 py-2 text-xs text-[#263a35] focus:border-[#006b5e] focus:bg-white focus:outline-none"
           />
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+        <div className="flex items-start gap-2 rounded-lg border border-[#c53030]/25 bg-[#fdf2f2] px-4 py-3 text-xs text-[#c53030]">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-md border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+        <div className="rounded-xl border border-[#dce8e3] bg-white p-12 text-center text-sm text-[#71827c] shadow-[var(--shadow-card)]">
           Loading submission records...
         </div>
       ) : tab === 'submissions' ? (
@@ -268,45 +270,45 @@ export default function Submissions() {
             description="Submitted client sections will appear here."
           />
         ) : (
-          <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
-            <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="overflow-x-auto rounded-xl border border-warm-border bg-white shadow-[var(--shadow-card)]">
+            <table className="min-w-full divide-y divide-warm-border text-xs">
+              <thead className="bg-ivory text-left text-[11px] font-semibold uppercase tracking-wider text-slate-muted">
                 <tr>
-                  <th className="px-4 py-2.5">Client</th>
-                  <th className="px-4 py-2.5">Checklist Section</th>
-                  <th className="px-4 py-2.5">Response ID</th>
-                  <th className="px-4 py-2.5">Submitted At</th>
-                  <th className="px-4 py-2.5 text-right">Inspect</th>
+                  <th className="px-6 py-3">Client</th>
+                  <th className="px-6 py-3">Section</th>
+                  <th className="px-6 py-3">Response ID</th>
+                  <th className="px-6 py-3">Submitted At</th>
+                  <th className="px-6 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-warm-border">
                 {filteredSubmissions.map((sub) => {
                   const client = clientMap.get(sub.client_id)
                   const section = sectionMap.get(sub.section_id)
                   return (
-                    <tr key={sub.id} className="hover:bg-slate-50/80">
-                      <td className="px-4 py-2.5">
-                        <p className="font-semibold text-slate-900">
-                          {client?.full_name || shortId(sub.client_id)}
+                    <tr key={sub.id} className="hover:bg-ivory/70 transition">
+                      <td className="px-6 py-3.5">
+                        <p className="font-semibold text-slate-body">
+                          {client?.full_name || 'Unknown Client'}
                         </p>
-                        <p className="text-[11px] text-slate-500">{client?.email || ''}</p>
+                        <p className="text-[11px] text-slate-muted">{client?.email || sub.client_id}</p>
                       </td>
-                      <td className="px-4 py-2.5 text-slate-700">
+                      <td className="px-6 py-3.5 text-slate-body">
                         {section
-                          ? `S${section.section_number}: ${section.title}`
-                          : shortId(sub.section_id)}
+                          ? `Section ${section.section_number}: ${section.title}`
+                          : sub.section_id}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-slate-500">
-                        {shortId(sub.response_id)}…
+                      <td className="px-6 py-3.5 font-mono text-slate-muted" title={sub.response_id}>
+                        {sub.response_id || '—'}
                       </td>
-                      <td className="px-4 py-2.5 text-slate-500">
+                      <td className="px-6 py-3.5 text-slate-muted whitespace-nowrap">
                         {formatDateTime(sub.submitted_at)}
                       </td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="px-6 py-3.5 text-right">
                         <button
                           type="button"
                           onClick={() => openInspector(sub)}
-                          className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-warm-border px-2.5 py-1.5 text-[11px] font-semibold text-navy hover:bg-navy-soft transition cursor-pointer"
                         >
                           <Eye className="h-3 w-3" /> Review
                         </button>
@@ -541,7 +543,7 @@ export default function Submissions() {
                 <button
                   type="submit"
                   disabled={submittingReview}
-                  className="rounded-md bg-[#0b3b3c] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0f4f50] disabled:opacity-60"
+                  className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
                 >
                   {submittingReview ? 'Logging...' : 'Record Review'}
                 </button>

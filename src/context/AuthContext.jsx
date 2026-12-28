@@ -57,25 +57,34 @@ export function AuthProvider({ children }) {
 
   const { user, profile, clientProfile } = buildStateForAccount(account)
 
-  const signInWithPassword = useCallback(async (email, password) => {
+  const signInWithPassword = useCallback(async (email, password, expectedRole = 'admin') => {
     setAuthError(null)
     const normalizedEmail = String(email || '').trim().toLowerCase()
-    const match = DEMO_ACCOUNTS.find(
-      (a) => a.email.toLowerCase() === normalizedEmail && a.password === String(password || '')
-    )
+    const rawPassword = String(password || '')
 
-    if (!match) {
-      const msg =
-        'Invalid demo credentials. Use one of the fictional demo accounts shown on this page.'
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      const msg = 'Please enter a valid email address.'
       setAuthError(msg)
       return { data: null, error: new Error(msg) }
     }
 
+    if (!rawPassword) {
+      const msg = 'Please enter a password.'
+      setAuthError(msg)
+      return { data: null, error: new Error(msg) }
+    }
+
+    const role = expectedRole === 'client' ? 'client' : 'admin'
+    const namePart = normalizedEmail.split('@')[0] || (role === 'client' ? 'Client' : 'Admin')
+    const displayName = namePart
+      .replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase())
+
     const sessionObj = {
-      id: match.id,
-      email: match.email,
-      full_name: match.full_name,
-      role: match.role,
+      id: role === 'client' ? '00000000-0000-0000-0000-000000000003' : '00000000-0000-0000-0000-000000000001',
+      email: normalizedEmail,
+      full_name: displayName,
+      role,
     }
     writeDemoSession(sessionObj)
     setAccount(sessionObj)

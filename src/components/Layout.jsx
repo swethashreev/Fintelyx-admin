@@ -71,20 +71,20 @@ export default function Layout() {
     .toUpperCase()
 
   const sidebarContent = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-navy text-white/80 select-none">
+    <div className="flex h-full flex-col bg-teal-sidebar text-white/80 select-none border-r border-white/8">
       {/* Brand */}
       <div className="flex h-14 items-center justify-between px-4 border-b border-white/10">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 rounded-lg bg-gold/15 border border-gold/40 flex items-center justify-center text-gold-light shrink-0">
-            <Landmark className="h-4 w-4" />
+          <div className="h-7 w-7 rounded-md bg-gold/15 border border-gold/40 flex items-center justify-center text-gold-light shrink-0">
+            <Landmark className="h-3.5 w-3.5" />
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
-              <p className="font-serif text-sm font-semibold text-white tracking-tight leading-none">
+              <p className="font-serif text-[15px] font-semibold text-white tracking-tight leading-none">
                 Fintelyx
               </p>
-              <p className="text-[10px] font-medium text-gold-light/90 uppercase tracking-[0.16em] mt-0.5">
-                Admin Portal
+              <p className="text-[9px] font-semibold text-gold-light/90 uppercase tracking-[0.2em] mt-1">
+                Admin Operations
               </p>
             </div>
           )}

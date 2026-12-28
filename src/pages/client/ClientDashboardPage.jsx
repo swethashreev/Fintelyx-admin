@@ -63,17 +63,17 @@ export default function ClientDashboardPage() {
         </Button>
       }
     >
-      {/* Welcome Banner */}
-      <section className="rounded-2xl border border-navy/10 bg-navy p-6 text-white shadow-card sm:p-8">
+      {/* Welcome Summary Card (unified white-card + forest-green accent matching Admin Dashboard) */}
+      <section className="rounded-xl border border-[#dce8e3] bg-white p-6 shadow-[var(--shadow-card)] sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/8 px-3 py-1 text-[11px] font-medium text-gold-light">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-[#dce8e3] bg-[#e5f1ed] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#006b5e]">
               <span>{submission ? 'Submission Complete (Demo)' : user?.onboardingStage || 'Discovery & Data Gathering'}</span>
             </div>
-            <h2 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[#263a35] sm:text-3xl">
               Welcome back, {firstName}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/75">
+            <p className="mt-2 text-sm leading-relaxed text-[#71827c]">
               {submission
                 ? `Your demo financial planning questionnaire was submitted on ${formatRelativeDate(
                     submission.submittedAt
@@ -86,20 +86,19 @@ export default function ClientDashboardPage() {
 
           <div className="flex flex-col gap-2.5 sm:flex-row lg:shrink-0">
             {submission ? (
-              <Button variant="gold" size="lg" onClick={() => navigate('/client/confirmation')}>
+              <Button variant="primary" size="lg" onClick={() => navigate('/client/confirmation')}>
                 View Confirmation
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             ) : (
               <>
-                <Button variant="gold" size="lg" onClick={() => navigate(continueTarget)}>
+                <Button variant="primary" size="lg" onClick={() => navigate(continueTarget)}>
                   {pendingItems.length > 0 ? 'Continue Questionnaire' : 'Review & Submit'}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="secondary"
                   size="lg"
-                  className="bg-white/10 text-white border-white/20 hover:bg-white/18 hover:text-white"
                   onClick={() => navigate('/client/review')}
                 >
                   Review Answers
@@ -109,13 +108,13 @@ export default function ClientDashboardPage() {
           </div>
         </div>
 
-        {/* Checklist Progress Bar inside Banner */}
-        <div className="mt-7 border-t border-white/12 pt-5">
+        {/* Checklist Progress Bar inside Card */}
+        <div className="mt-7 border-t border-[#dce8e3] pt-5">
           <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-medium text-white/80">
+            <span className="font-medium text-[#263a35]">
               Financial Checklist Completion
             </span>
-            <span className="text-sm font-semibold text-gold-light tabular-nums">
+            <span className="text-sm font-bold text-[#006b5e] tabular-nums">
               {progressSummary.percentage}%
             </span>
           </div>

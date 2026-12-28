@@ -50,13 +50,13 @@ function SidebarContent({ onNavigate }) {
     .toUpperCase()
 
   return (
-    <div className="flex h-full flex-col bg-navy text-white">
-      <div className="border-b border-white/10 px-6 py-5">
+    <div className="flex h-full flex-col bg-[#0d2c26] text-white/85 select-none border-r border-white/8">
+      <div className="flex h-14 items-center border-b border-white/10 px-4">
         <BrandLogo variant="light" />
       </div>
 
-      <nav className="flex-1 space-y-1.5 px-4 py-6" aria-label="Client portal navigation">
-        <p className="mb-2.5 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+      <nav className="flex-1 space-y-0.5 px-2.5 py-4" aria-label="Client portal navigation">
+        <p className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
           Client Workspace
         </p>
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -65,14 +65,14 @@ function SidebarContent({ onNavigate }) {
             to={to}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+              `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors border-l-2 ${
                 isActive
-                  ? 'bg-white/12 text-white border border-gold/40'
-                  : 'text-white/70 hover:bg-white/6 hover:text-white border border-transparent'
+                  ? 'bg-[#006b5e] text-white border-[#7cc4b5]'
+                  : 'text-white/70 hover:bg-white/8 hover:text-white border-transparent'
               }`
             }
           >
-            <Icon className="h-4.5 w-4.5 shrink-0 text-gold-light" aria-hidden="true" />
+            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
         ))}
@@ -82,29 +82,29 @@ function SidebarContent({ onNavigate }) {
             to="/client/confirmation"
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+              `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors border-l-2 ${
                 isActive
-                  ? 'bg-white/12 text-white border border-gold/40'
-                  : 'text-white/70 hover:bg-white/6 hover:text-white border border-transparent'
+                  ? 'bg-[#006b5e] text-white border-[#7cc4b5]'
+                  : 'text-white/70 hover:bg-white/8 hover:text-white border-transparent'
               }`
             }
           >
-            <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-300" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#a6d8cc]" aria-hidden="true" />
             <span>Submission Receipt</span>
           </NavLink>
         )}
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-navy-light/90 p-4">
+        <div className="mt-6 rounded-lg border border-white/10 bg-white/5 p-3.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-white/70">Checklist Progress</span>
-            <span className="font-semibold text-gold-light tabular-nums">
+            <span className="font-semibold text-[#a6d8cc] tabular-nums">
               {progressSummary.percentage}%
             </span>
           </div>
           <ProgressBar
             value={progressSummary.percentage}
             height="h-1.5"
-            className="mt-2.5 bg-white/12"
+            className="mt-2 bg-white/12"
             label="Overall checklist completion"
           />
           <p className="mt-2 text-[11px] text-white/55">
@@ -113,16 +113,16 @@ function SidebarContent({ onNavigate }) {
         </div>
       </nav>
 
-      <div className="border-t border-white/10 p-4">
-        <div className="mb-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-navy-muted text-xs font-semibold text-gold-light">
+      <div className="border-t border-white/10 p-3">
+        <div className="mb-2.5 flex items-center gap-2.5 rounded-lg bg-white/5 px-2.5 py-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#7cc4b5]/40 bg-[#006b5e]/40 text-xs font-semibold text-[#a6d8cc]">
             {initials}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">
+            <p className="truncate text-xs font-semibold text-white">
               {user?.fullName || 'Demo Client'}
             </p>
-            <p className="truncate text-[11px] text-white/55">
+            <p className="truncate text-[10px] text-white/55">
               {user?.clientId || 'FX-DEMO'}
             </p>
           </div>
@@ -130,7 +130,7 @@ function SidebarContent({ onNavigate }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/12 px-3 py-2 text-xs font-medium text-white/75 transition-colors hover:bg-white/8 hover:text-white cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/12 px-3 py-2 text-xs font-medium text-white/75 transition-colors hover:bg-white/8 hover:text-white cursor-pointer"
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           Sign Out
@@ -145,9 +145,9 @@ export default function ClientLayout({ children, pageTitle, pageSubtitle, header
   const { submission } = useClientPortal()
 
   return (
-    <div className="min-h-screen bg-ivory lg:flex">
-      {/* Desktop persistent sidebar */}
-      <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-68 lg:shrink-0">
+    <div className="min-h-screen bg-[#f7faf9] lg:flex">
+      {/* Desktop persistent sidebar (matches Admin width) */}
+      <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-60 lg:shrink-0">
         <SidebarContent />
       </aside>
 

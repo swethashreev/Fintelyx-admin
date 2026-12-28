@@ -1,111 +1,120 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, BriefcaseBusiness, ShieldCheck, UserRound } from 'lucide-react'
-import BrandLogo from '../components/client/BrandLogo'
+import { ArrowRight, ArrowUpRight, BarChart3, CheckCircle2, Landmark, ShieldCheck } from 'lucide-react'
 
 export default function WelcomePage() {
   return (
-    <div className="min-h-screen bg-ivory flex flex-col">
-      {/* Top editorial navy header bar */}
-      <header className="bg-navy text-white border-b border-white/10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 sm:px-8">
-          <BrandLogo variant="light" />
-          <div className="hidden sm:flex items-center gap-2 text-xs text-white/70">
-            <ShieldCheck className="h-4 w-4 text-gold-light" aria-hidden="true" />
-            <span>Unified Fintelyx Platform</span>
+    <div className="min-h-screen bg-[#f7faf9] text-[#263a35] flex flex-col">
+      {/* Header */}
+      <header className="border-b border-[#dce8e3] bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-8">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0d2c26] text-[#7cc4b5]">
+              <Landmark className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="text-lg font-bold tracking-tight text-[#0d2c26]">Fintelyx</span>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-medium text-[#71827c]">
+            <ShieldCheck className="h-4 w-4 text-[#006b5e]" aria-hidden="true" />
+            <span className="hidden sm:inline">Analytics &amp; Financial Discovery Platform</span>
           </div>
         </div>
       </header>
 
-      {/* Main welcome content */}
-      <main className="flex-1 flex items-center justify-center px-6 py-14 sm:px-8 lg:py-20">
-        <div className="w-full max-w-5xl">
+      {/* Main Content */}
+      <main className="flex-1 flex items-center">
+        <div className="mx-auto w-full max-w-6xl px-6 py-14 sm:px-8 lg:py-20">
           <div className="text-center max-w-2xl mx-auto">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-dark">
-              Welcome to Fintelyx
-            </p>
-            <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-navy sm:text-5xl">
-              Choose your portal to continue
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce8e3] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#006b5e] shadow-[var(--shadow-card)]">
+              <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+              Unified Financial Workspace
+            </span>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[#0d2c26] sm:text-5xl">
+              Clear financial insights, in one place.
             </h1>
-            <p className="mt-4 text-sm leading-relaxed text-slate-muted sm:text-base">
-              Access your dedicated workspace securely. Select the Admin Portal if you are an
-              administrator or adviser, or the Client Portal to complete and review your financial
-              discovery checklist.
+            <p className="mt-4 text-sm leading-relaxed text-[#71827c] sm:text-base">
+              Choose your portal to access client onboarding analytics, 12-section financial
+              checklists, submission tracking, and portfolio discovery tools.
             </p>
           </div>
 
-          {/* Portal Selection Cards */}
+          {/* Portal Cards */}
           <div className="mt-12 grid gap-6 md:grid-cols-2 lg:gap-8">
-            {/* Admin Portal Card */}
             <Link
               to="/login"
-              className="group relative flex flex-col justify-between rounded-2xl border border-warm-border bg-white p-8 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-brand/50 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-brand"
+              className="group flex flex-col justify-between rounded-xl border border-[#dce8e3] bg-white p-8 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#006b5e] hover:shadow-[var(--shadow-card-hover)]"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-sidebar text-white shadow-sm">
-                    <BriefcaseBusiness className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <span className="rounded-full bg-teal-sidebar/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-teal-sidebar">
-                    Admin &amp; Adviser
+                  <span className="rounded-md bg-[#0d2c26] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
+                    Admin Portal
                   </span>
+                  <ArrowUpRight className="h-5 w-5 text-[#71827c] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0d2c26]" />
                 </div>
-
-                <h2 className="mt-6 font-serif text-2xl font-semibold text-navy">Admin Portal</h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-muted">
-                  Manage clients, adviser assignments, checklist templates, submitted responses,
-                  analytics dashboards, and platform activity logs.
+                <h2 className="mt-5 text-2xl font-bold tracking-tight text-[#0d2c26]">
+                  Operations &amp; Analytics
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#71827c]">
+                  Track KPIs, manage client records and adviser assignments, review 12-section
+                  checklists, monitor submissions, and audit platform activity.
                 </p>
+                <ul className="mt-5 space-y-2 text-xs text-[#263a35]">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#006b5e]" />
+                    KPI dashboard &amp; submission analytics
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#006b5e]" />
+                    Client management &amp; checklist tracking
+                  </li>
+                </ul>
               </div>
-
-              <div className="mt-8 flex items-center justify-between border-t border-warm-border pt-5">
-                <span className="text-sm font-semibold text-teal-brand group-hover:text-teal-sidebar transition-colors">
-                  Continue to Admin Login
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-sidebar/10 text-teal-sidebar transition-transform duration-200 group-hover:translate-x-1 group-hover:bg-teal-sidebar group-hover:text-white">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
+              <div className="mt-7 flex items-center justify-between border-t border-[#dce8e3] pt-4 text-sm font-semibold text-[#0d2c26]">
+                <span>Open Admin Portal</span>
+                <ArrowRight className="h-4 w-4 text-[#006b5e] transition-transform group-hover:translate-x-1" />
               </div>
             </Link>
 
-            {/* Client Portal Card */}
             <Link
               to="/client/login"
-              className="group relative flex flex-col justify-between rounded-2xl border border-warm-border bg-white p-8 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="group flex flex-col justify-between rounded-xl border border-[#dce8e3] bg-white p-8 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#7cc4b5] hover:shadow-[var(--shadow-card-hover)]"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy text-gold-light shadow-sm">
-                    <UserRound className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <span className="rounded-full bg-gold-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-gold-dark">
-                    Client Access
+                  <span className="rounded-md bg-[#e5f1ed] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#006b5e]">
+                    Client Portal
                   </span>
+                  <ArrowUpRight className="h-5 w-5 text-[#71827c] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0d2c26]" />
                 </div>
-
-                <h2 className="mt-6 font-serif text-2xl font-semibold text-navy">Client Portal</h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-muted">
-                  Complete your 12-section financial discovery checklist at your own pace, save
-                  drafts securely, review entries, and submit for your advisory session.
+                <h2 className="mt-5 text-2xl font-bold tracking-tight text-[#0d2c26]">
+                  Financial Discovery
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#71827c]">
+                  Complete your structured 12-section questionnaire, monitor completion progress,
+                  review all entered financial figures, and submit with confidence.
                 </p>
+                <ul className="mt-5 space-y-2 text-xs text-[#263a35]">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#006b5e]" />
+                    Visual progress across 12 sections
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#006b5e]" />
+                    Guided review &amp; submission workflow
+                  </li>
+                </ul>
               </div>
-
-              <div className="mt-8 flex items-center justify-between border-t border-warm-border pt-5">
-                <span className="text-sm font-semibold text-gold-dark group-hover:text-navy transition-colors">
-                  Continue to Client Login
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold-soft text-gold-dark transition-transform duration-200 group-hover:translate-x-1 group-hover:bg-navy group-hover:text-gold-light">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
+              <div className="mt-7 flex items-center justify-between border-t border-[#dce8e3] pt-4 text-sm font-semibold text-[#0d2c26]">
+                <span>Open Client Portal</span>
+                <ArrowRight className="h-4 w-4 text-[#006b5e] transition-transform group-hover:translate-x-1" />
               </div>
             </Link>
           </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-warm-border bg-white/70 px-6 py-5 text-center text-xs text-slate-muted">
-        FINTELYX &nbsp;|&nbsp; Confidential &ndash; For Authorized Users Only &nbsp;|&nbsp; &copy;
-        Fintelyx 2026
+      <footer className="border-t border-[#dce8e3] bg-white px-6 py-4 text-center text-xs text-[#71827c]">
+        Fintelyx Financial Platform &nbsp;·&nbsp; &copy; 2026
       </footer>
     </div>
   )

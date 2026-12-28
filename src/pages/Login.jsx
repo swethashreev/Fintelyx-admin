@@ -51,7 +51,7 @@ export default function Login() {
     setFormError(null)
     setFormSuccess(null)
     try {
-      const { error } = await signInWithPassword(email.trim(), password)
+      const { error } = await signInWithPassword(email.trim(), password, 'admin')
       if (error) throw error
     } catch (err) {
       setFormError(err.message || 'Invalid email or password.')
@@ -133,7 +133,7 @@ export default function Login() {
         <Home className="h-4 w-4" aria-hidden="true" />
       </Link>
       {/* Left Brand Panel */}
-      <div className="relative overflow-hidden bg-navy text-white px-8 py-12 sm:px-12 lg:px-16 flex flex-col justify-between">
+      <div className="relative overflow-hidden bg-[#0d2c26] text-white px-8 py-12 sm:px-12 lg:px-16 flex flex-col justify-between">
         {/* Subtle decorative geometry */}
         <div
           aria-hidden="true"
@@ -146,12 +146,12 @@ export default function Login() {
 
         {/* Brand mark */}
         <div className="relative z-10 flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-gold/15 border border-gold/40 flex items-center justify-center text-gold-light shadow-sm">
-            <Landmark className="h-5 w-5" />
+          <div className="h-9 w-9 rounded-lg bg-[#7cc4b5]/15 border border-[#7cc4b5]/40 flex items-center justify-center text-[#a6d8cc]">
+            <Landmark className="h-4.5 w-4.5" />
           </div>
           <div>
-            <p className="font-serif text-lg font-bold tracking-tight text-white leading-none">Fintelyx</p>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-gold-light mt-1">
+            <p className="text-lg font-bold tracking-tight text-white leading-none">Fintelyx</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a6d8cc] mt-1">
               Admin Portal
             </p>
           </div>
@@ -159,8 +159,8 @@ export default function Login() {
 
         {/* Main copy */}
         <div className="relative z-10 max-w-md my-12 lg:my-0">
-          <div className="mb-6 h-px w-12 bg-gold" aria-hidden="true" />
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight leading-tight text-white">
+          <div className="mb-5 h-0.5 w-10 bg-[#7cc4b5]" aria-hidden="true" />
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-white">
             Plan your financial future with confidence.
           </h1>
           <p className="mt-4 text-sm sm:text-base text-white/75 leading-relaxed">
@@ -451,37 +451,7 @@ export default function Login() {
               )}
 
               {mode === 'signin' && (
-                <>
-                  {/* Prototype Demo Credentials (Admin only) */}
-                  <div className="rounded-xl border border-gold/30 bg-gold-soft/45 p-4 text-xs text-slate-body space-y-2.5">
-                    <p className="font-semibold text-navy">Fictional Demo Credentials</p>
-                    <div className="space-y-1">
-                      <p>
-                        Email:{' '}
-                        <code className="rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-medium text-navy">
-                          admin@fintelyx.demo
-                        </code>
-                      </p>
-                      <p>
-                        Password:{' '}
-                        <code className="rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-medium text-navy">
-                          AdminDemo@2026
-                        </code>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEmail('admin@fintelyx.demo')
-                        setPassword('AdminDemo@2026')
-                        setFormError(null)
-                      }}
-                      className="w-full rounded-lg border border-warm-border bg-white px-3 py-1.5 font-semibold text-navy hover:border-gold hover:bg-ivory transition cursor-pointer"
-                    >
-                      Use Demo Credentials
-                    </button>
-                  </div>
-                </>
+                <></>
               )}
             </div>
           )}

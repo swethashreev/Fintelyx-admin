@@ -451,7 +451,34 @@ export default function Login() {
               )}
 
               {mode === 'signin' && (
-                <></>
+                <div className="rounded-xl border border-[#dce8e3] bg-[#e5f1ed]/60 p-4 text-xs text-[#263a35] space-y-2.5">
+                  <p className="font-semibold text-[#0d2c26]">Demo Credentials</p>
+                  <div className="space-y-1">
+                    <p>
+                      Email:{' '}
+                      <code className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#0d2c26]">
+                        admin@fintelyx.demo
+                      </code>
+                    </p>
+                    <p>
+                      Password:{' '}
+                      <code className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#0d2c26]">
+                        AdminDemo@2026
+                      </code>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('admin@fintelyx.demo')
+                      setPassword('AdminDemo@2026')
+                      setFormError(null)
+                    }}
+                    className="w-full rounded-lg border border-[#dce8e3] bg-white px-3 py-1.5 font-semibold text-[#0d2c26] hover:border-[#006b5e] hover:bg-[#f7faf9] transition cursor-pointer"
+                  >
+                    Use Demo Credentials
+                  </button>
+                </div>
               )}
             </div>
           )}

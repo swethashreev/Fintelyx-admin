@@ -61,30 +61,29 @@ export function AuthProvider({ children }) {
     setAuthError(null)
     const normalizedEmail = String(email || '').trim().toLowerCase()
     const rawPassword = String(password || '')
+    const targetRole = expectedRole === 'client' ? 'client' : 'admin'
 
-    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      const msg = 'Please enter a valid email address.'
+    const match = DEMO_ACCOUNTS.find(
+      (a) =>
+        a.role === targetRole &&
+        a.email.toLowerCase() === normalizedEmail &&
+        a.password === rawPassword
+    )
+
+    if (!match) {
+      const msg =
+        targetRole === 'client'
+          ? 'Invalid Client Portal credentials. Please use the demo Client email and password shown below.'
+          : 'Invalid Admin Portal credentials. Please use the demo Admin email and password shown below.'
       setAuthError(msg)
       return { data: null, error: new Error(msg) }
     }
-
-    if (!rawPassword) {
-      const msg = 'Please enter a password.'
-      setAuthError(msg)
-      return { data: null, error: new Error(msg) }
-    }
-
-    const role = expectedRole === 'client' ? 'client' : 'admin'
-    const namePart = normalizedEmail.split('@')[0] || (role === 'client' ? 'Client' : 'Admin')
-    const displayName = namePart
-      .replace(/[._-]+/g, ' ')
-      .replace(/\b\w/g, (ch) => ch.toUpperCase())
 
     const sessionObj = {
-      id: role === 'client' ? '00000000-0000-0000-0000-000000000003' : '00000000-0000-0000-0000-000000000001',
-      email: normalizedEmail,
-      full_name: displayName,
-      role,
+      id: match.id,
+      email: match.email,
+      full_name: match.full_name,
+      role: match.role,
     }
     writeDemoSession(sessionObj)
     setAccount(sessionObj)

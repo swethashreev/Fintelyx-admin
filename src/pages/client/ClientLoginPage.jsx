@@ -263,6 +263,39 @@ export default function ClientLoginPage() {
                 )}
               </Button>
             </form>
+
+            {/* Demo Credentials Panel */}
+            <div className="mt-6 rounded-xl border border-[#dce8e3] bg-[#e5f1ed]/60 p-4 text-xs text-[#263a35] space-y-2.5">
+              <p className="font-semibold text-[#0d2c26]">Demo Credentials</p>
+              <div className="space-y-1">
+                <p>
+                  Email:{' '}
+                  <code className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#0d2c26]">
+                    claire.vance@fintelyx.demo
+                  </code>
+                </p>
+                <p>
+                  Password:{' '}
+                  <code className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#0d2c26]">
+                    DemoPass@2026
+                  </code>
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  setEmail('claire.vance@fintelyx.demo')
+                  setPassword('DemoPass@2026')
+                  setErrors({})
+                  setAuthError('')
+                }}
+              >
+                Use Demo Credentials
+              </Button>
+            </div>
           </div>
 
           <p className="mt-5 text-center text-xs text-slate-muted">

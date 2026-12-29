@@ -12,8 +12,10 @@ function formatEventLabel(action) {
     .replace(/\b\w/g, (ch) => ch.toUpperCase())
 }
 
-function formatReadableDetails(details, sectionMap) {
-  if (!details || typeof details !== 'object') return '—'
+function formatReadableDetails(details, sectionMap, action) {
+  if (!details || typeof details !== 'object') {
+    return action === 'client_created' ? 'Initial client record created' : '—'
+  }
   const parts = []
   if (details.section_id) {
     const sec = sectionMap.get(details.section_id)
@@ -23,12 +25,16 @@ function formatReadableDetails(details, sectionMap) {
   if (details.submission_id) parts.push(`Submission ${details.submission_id}`)
   if (parts.length > 0) return parts.join(' · ')
   const entries = Object.entries(details).filter(([, v]) => v !== undefined && v !== null && v !== '')
-  return entries.length > 0 ? entries.map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ') : 'No extra details'
+  if (entries.length > 0) {
+    return entries.map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ')
+  }
+  return action === 'client_created' ? 'Initial client record created' : 'No extra details'
 }
 
 export default function ActivityLogs() {
   const [logs, setLogs] = useState([])
   const [clients, setClients] = useState([])
+  const [profiles, setProfiles] = useState([])
   const [sections, setSections] = useState([])
   const [actionFilter, setActionFilter] = useState('all')
   const [loading, setLoading] = useState(true)
@@ -37,22 +43,24 @@ export default function ActivityLogs() {
   const loadLogs = async () => {
     setLoading(true)
     setError(null)
-    const [logsRes, clientsRes, sectionsRes] = await Promise.all([
+    const [logsRes, clientsRes, profilesRes, sectionsRes] = await Promise.all([
       supabase
         .from('activity_logs')
         .select('id, actor_id, client_id, action, details, created_at')
         .order('created_at', { ascending: false })
         .limit(100),
       supabase.from('client_profiles').select('id, full_name, email'),
+      supabase.from('profiles').select('id, full_name, role, adviser_code'),
       supabase.from('financial_checklist_sections').select('id, section_number, title'),
     ])
 
-    const firstErr = logsRes.error || clientsRes.error || sectionsRes.error
+    const firstErr = logsRes.error || clientsRes.error || profilesRes.error || sectionsRes.error
     if (firstErr) {
       setError(firstErr.message)
     } else {
       setLogs(logsRes.data ?? [])
       setClients(clientsRes.data ?? [])
+      setProfiles(profilesRes.data ?? [])
       setSections(sectionsRes.data ?? [])
     }
     setLoading(false)
@@ -67,6 +75,24 @@ export default function ActivityLogs() {
     clients.forEach((c) => m.set(c.id, c))
     return m
   }, [clients])
+
+  const profileMap = useMemo(() => {
+    const m = new Map()
+    let advIdx = 0
+    profiles.forEach((p) => {
+      let label = null
+      if (p.role === 'adviser') {
+        advIdx += 1
+        label = p.adviser_code || `ADV-${String(advIdx).padStart(4, '0')}`
+      } else if (p.role === 'admin') {
+        label = 'Admin'
+      } else if (p.role === 'client') {
+        label = 'Client'
+      }
+      m.set(p.id, { ...p, displayCode: label })
+    })
+    return m
+  }, [profiles])
 
   const sectionMap = useMemo(() => {
     const m = new Map()
@@ -90,22 +116,22 @@ export default function ActivityLogs() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-accent">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
             Audit &amp; Compliance
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-body">Activity Logs</h1>
-          <p className="mt-1 text-sm text-slate-muted">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-body">Activity Logs</h1>
+          <p className="mt-1 text-sm text-muted">
             Chronological trail of recent Admin and Client workspace events.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
           <div className="relative">
-            <Filter className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-muted" />
+            <Filter className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="rounded-lg border border-warm-border bg-white pl-8 pr-3 py-2 text-xs font-medium text-slate-body shadow-[var(--shadow-card)] focus:border-teal-brand focus:outline-none"
+              className="rounded-lg border border-border bg-surface pl-8 pr-3 py-2 text-xs font-medium text-body shadow-[var(--shadow-card)] focus:border-brand focus:outline-none"
             >
               <option value="all">All events</option>
               {actions.map((action) => (
@@ -118,7 +144,7 @@ export default function ActivityLogs() {
           <button
             type="button"
             onClick={loadLogs}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-warm-border bg-white px-3.5 py-2 text-xs font-semibold text-slate-body shadow-[var(--shadow-card)] hover:bg-ivory transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-body shadow-[var(--shadow-card)] hover:bg-workspace transition cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -128,35 +154,35 @@ export default function ActivityLogs() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-warm-border bg-white p-5 shadow-[var(--shadow-card)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-muted">
+        <div className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Total Events
           </p>
-          <p className="mt-2 text-3xl font-bold text-slate-body tabular-nums">{logs.length}</p>
+          <p className="mt-2 text-3xl font-bold text-body tabular-nums">{logs.length}</p>
         </div>
-        <div className="rounded-xl border border-warm-border bg-white p-5 shadow-[var(--shadow-card)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-muted">
+        <div className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Submission Events
           </p>
-          <p className="mt-2 text-3xl font-bold text-navy tabular-nums">{submissionEvents}</p>
+          <p className="mt-2 text-3xl font-bold text-brand tabular-nums">{submissionEvents}</p>
         </div>
-        <div className="rounded-xl border border-warm-border bg-white p-5 shadow-[var(--shadow-card)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-muted">
+        <div className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Event Types
           </p>
-          <p className="mt-2 text-3xl font-bold text-slate-body tabular-nums">{actions.length}</p>
+          <p className="mt-2 text-3xl font-bold text-body tabular-nums">{actions.length}</p>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-crimson-deep/25 bg-crimson-soft px-4 py-3 text-xs text-crimson-deep">
+        <div className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-4 py-3 text-xs text-danger">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-warm-border bg-white p-12 text-center text-sm text-slate-muted shadow-[var(--shadow-card)]">
+        <div className="rounded-xl border border-border bg-surface p-12 text-center text-sm text-muted shadow-[var(--shadow-card)]">
           Loading activity logs...
         </div>
       ) : filtered.length === 0 ? (
@@ -166,50 +192,72 @@ export default function ActivityLogs() {
           description="Actions performed in the Admin and Client portals will appear here."
         />
       ) : (
-        <div className="rounded-xl border border-warm-border bg-white shadow-[var(--shadow-card)] overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-warm-border">
-            <h2 className="text-sm font-bold text-slate-body">Event Timeline</h2>
-            <span className="text-xs text-slate-muted tabular-nums">
+        <div className="rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <h2 className="text-sm font-bold text-body">Event Timeline</h2>
+            <span className="text-xs text-muted tabular-nums">
               Showing {filtered.length} events
             </span>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-warm-border text-xs">
-              <thead className="bg-ivory text-left text-[11px] font-semibold uppercase tracking-wider text-slate-muted">
+            <table className="min-w-full divide-y divide-border text-xs">
+              <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-6 py-3">Event</th>
                   <th className="px-6 py-3">Client</th>
-                  <th className="px-6 py-3">Client ID</th>
+                  <th className="px-6 py-3">Actor</th>
                   <th className="px-6 py-3">Details</th>
                   <th className="px-6 py-3 text-right">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-warm-border">
+              <tbody className="divide-y divide-border">
                 {filtered.map((log) => {
                   const client = log.client_id ? clientMap.get(log.client_id) : null
+                  const actor = log.actor_id ? profileMap.get(log.actor_id) : null
                   return (
-                    <tr key={log.id} className="hover:bg-ivory/70 transition">
+                    <tr key={log.id} className="hover:bg-workspace/70 transition">
                       <td className="px-6 py-3.5 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
-                          <span className="h-2 w-2 rounded-full bg-teal-accent shrink-0" />
+                          <span className="h-2 w-2 rounded-full bg-accent shrink-0" />
                           <StatusBadge status={log.action} />
                         </div>
                       </td>
                       <td className="px-6 py-3.5">
-                        <p className="font-semibold text-slate-body">
-                          {client?.full_name || (log.client_id ? 'Unknown Client' : 'System')}
+                        <p className="font-semibold text-body">
+                          {client?.full_name ||
+                            log.details?.client_name ||
+                            (log.client_id ? 'Client Record Unavailable' : 'System')}
                         </p>
-                        {client?.email && (
-                          <p className="text-[11px] text-slate-muted">{client.email}</p>
+                        {(client?.email || log.details?.client_email) && (
+                          <p className="text-[11px] text-muted">
+                            {client?.email || log.details?.client_email}
+                          </p>
                         )}
                       </td>
-                      <td className="px-6 py-3.5 font-mono text-slate-muted whitespace-nowrap">
-                        {log.client_id || '—'}
+                      <td className="px-6 py-3.5 whitespace-nowrap">
+                        {(() => {
+                          const clientName = client?.full_name || log.details?.client_name || null
+                          const actorName =
+                            actor?.full_name ||
+                            (log.action === 'section_submitted' ? clientName : null) ||
+                            'System'
+                          const actorRole =
+                            actor?.displayCode ||
+                            (log.action === 'section_submitted' && clientName ? 'Client' : null)
+                          return (
+                            <>
+                              <p className="font-medium text-body">{actorName}</p>
+                              {actorRole && (
+                                <p className="font-mono text-[11px] text-muted">{actorRole}</p>
+                              )}
+                            </>
+                          )
+                        })()}
                       </td>
-                      <td className="px-6 py-3.5 text-slate-body max-w-md">
-                        {formatReadableDetails(log.details, sectionMap)}
+                      <td className="px-6 py-3.5 text-body max-w-md">
+                        {formatReadableDetails(log.details, sectionMap, log.action)}
                       </td>
-                      <td className="px-6 py-3.5 text-right text-slate-muted whitespace-nowrap">
+                      <td className="px-6 py-3.5 text-right text-muted whitespace-nowrap">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3 w-3" />
                           {formatDateTime(log.created_at)}

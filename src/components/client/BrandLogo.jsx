@@ -8,8 +8,8 @@ export default function BrandLogo({ variant = 'dark', showSubtext = true, compac
           compact ? 'h-9 w-9' : 'h-10 w-10'
         } ${
           isLightText
-            ? 'border-gold/50 bg-navy-light text-gold-light'
-            : 'border-gold/40 bg-navy text-gold-light'
+            ? 'border-accent/50 bg-brand-dark text-accent-light'
+            : 'border-accent/40 bg-brand text-accent-light'
         }`}
         aria-hidden="true"
       >
@@ -32,16 +32,16 @@ export default function BrandLogo({ variant = 'dark', showSubtext = true, compac
       </div>
       <div className="flex flex-col leading-none">
         <span
-          className={`font-serif font-semibold tracking-tight ${
+          className={`font-sans font-semibold tracking-tight ${
             compact ? 'text-lg' : 'text-xl'
-          } ${isLightText ? 'text-white' : 'text-navy'}`}
+          } ${isLightText ? 'text-white' : 'text-brand'}`}
         >
           Fintelyx
         </span>
         {showSubtext && (
           <span
             className={`mt-1 text-[10px] font-medium uppercase tracking-[0.2em] ${
-              isLightText ? 'text-gold-light/90' : 'text-gold-dark'
+              isLightText ? 'text-accent-light/90' : 'text-brand'
             }`}
           >
             Client Portal

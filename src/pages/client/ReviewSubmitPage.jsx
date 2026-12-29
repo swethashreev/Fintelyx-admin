@@ -63,7 +63,7 @@ export default function ReviewSubmitPage() {
   return (
     <ClientLayout
       pageTitle="Review & Submit"
-      pageSubtitle="Inspect all 12 checklist sections and verified Excel totals before submitting your demo intake"
+      pageSubtitle="Inspect all 12 checklist sections and calculated totals before submitting"
       headerAction={
         <Button variant="secondary" size="sm" onClick={() => navigate('/client/questionnaire')}>
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -78,8 +78,8 @@ export default function ReviewSubmitPage() {
             <div
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                 submission || progressSummary.isReadyToSubmit
-                  ? 'bg-emerald-soft text-emerald-deep'
-                  : 'bg-amber-soft text-amber-deep'
+                  ? 'bg-success-soft text-success'
+                  : 'bg-warning-soft text-warning'
               }`}
             >
               {submission || progressSummary.isReadyToSubmit ? (
@@ -89,16 +89,16 @@ export default function ReviewSubmitPage() {
               )}
             </div>
             <div>
-              <h2 className="font-serif text-xl font-semibold text-navy">
+              <h2 className="font-sans text-xl font-semibold text-brand">
                 {submission
                   ? 'Demo questionnaire already submitted'
                   : progressSummary.isReadyToSubmit
                   ? 'Ready for final submission'
                   : `${progressSummary.incompleteSections.length} section${
                       progressSummary.incompleteSections.length === 1 ? '' : 's'
-                    } still need review or required details`}
+                    } incomplete or pending submission (${progressSummary.inProgressCount} in progress, ${progressSummary.pendingCount} not started)`}
               </h2>
-              <p className="mt-1 text-sm text-slate-body">
+              <p className="mt-1 text-sm text-body">
                 {submission
                   ? `Reference ID: ${submission.referenceId}. Review your submitted demo responses below.`
                   : progressSummary.isReadyToSubmit
@@ -149,13 +149,13 @@ export default function ReviewSubmitPage() {
             key={item.label}
             className={`rounded-2xl border p-4 shadow-xs ${
               item.highlight
-                ? 'border-gold/40 bg-navy text-white'
-                : 'border-warm-border bg-white text-navy'
+                ? 'border-accent/40 bg-brand text-white'
+                : 'border-border bg-surface text-brand'
             }`}
           >
             <p
               className={`text-[10px] font-semibold uppercase tracking-wider ${
-                item.highlight ? 'text-gold-light' : 'text-slate-muted'
+                item.highlight ? 'text-accent-light' : 'text-muted'
               }`}
             >
               {item.label}
@@ -184,17 +184,17 @@ export default function ReviewSubmitPage() {
 
           return (
             <Card key={section.id} padding="p-6">
-              <div className="flex flex-col gap-3 border-b border-warm-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-warm-border bg-ivory text-gold-dark">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-workspace text-brand">
                     <SectionIcon name={section.icon} className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="font-serif text-lg font-semibold text-navy">
+                    <h3 className="font-sans text-lg font-semibold text-brand">
                       {section.number}. {section.title}
                     </h3>
                     {errorCount > 0 && status !== 'completed' && (
-                      <p className="text-xs text-amber-deep">
+                      <p className="text-xs text-warning">
                         {errorCount} validation {errorCount === 1 ? 'issue' : 'issues'} to resolve
                       </p>
                     )}
@@ -218,13 +218,13 @@ export default function ReviewSubmitPage() {
 
               {/* Checklist Meta Header (Section 1) */}
               {section.includeMetaHeader && sectionData.meta && (
-                <dl className="mt-4 grid grid-cols-2 gap-4 rounded-xl border border-warm-border bg-ivory/60 p-4 sm:grid-cols-4">
+                <dl className="mt-4 grid grid-cols-2 gap-4 rounded-xl border border-border bg-workspace/60 p-4 sm:grid-cols-4">
                   {CHECKLIST_META_FIELDS.map((mf) => (
                     <div key={mf.name}>
-                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-muted">
+                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">
                         {mf.label}
                       </dt>
-                      <dd className="mt-0.5 text-xs font-medium text-navy">
+                      <dd className="mt-0.5 text-xs font-medium text-brand">
                         {sectionData.meta[mf.name] || '—'}
                       </dd>
                     </div>
@@ -235,19 +235,19 @@ export default function ReviewSubmitPage() {
               {/* Verbatim Legal Disclosure + Separate Prototype Disclaimer (Section 12) */}
               {section.disclosureParagraphs && (
                 <div className="mt-4 space-y-3">
-                  <div className="flex items-start gap-2 rounded-xl border border-gold/35 bg-gold-soft/45 px-3.5 py-2.5 text-[11px] text-navy">
-                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-dark" aria-hidden="true" />
+                  <div className="flex items-start gap-2 rounded-xl border border-accent/35 bg-brand-soft/45 px-3.5 py-2.5 text-[11px] text-brand">
+                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                     <span>
                       Prototype Notice (outside original disclosure): Fictional local demo data
                       stored only in browser <code>localStorage</code>.
                     </span>
                   </div>
-                  <div className="rounded-xl border border-warm-border bg-ivory/50 p-4 text-xs leading-relaxed text-slate-body space-y-2.5">
+                  <div className="rounded-xl border border-border bg-workspace/50 p-4 text-xs leading-relaxed text-body space-y-2.5">
                     {section.disclosureParagraphs.map((para, idx) => (
                       <p key={idx}>{para}</p>
                     ))}
                     {section.disclosureFooter && (
-                      <p className="border-t border-warm-border pt-2.5 text-center text-[10px] font-medium text-slate-muted">
+                      <p className="border-t border-border pt-2.5 text-center text-[10px] font-medium text-muted">
                         {section.disclosureFooter}
                       </p>
                     )}
@@ -258,7 +258,7 @@ export default function ReviewSubmitPage() {
               {/* Table Summary */}
               {table && (
                 <div className="mt-4">
-                  <div className="mb-2 flex items-center justify-between text-xs text-slate-muted">
+                  <div className="mb-2 flex items-center justify-between text-xs text-muted">
                     <span>
                       Showing {rowsToDisplay.length} of {allRows.length} rows
                       {!showAll && populatedRows.length < allRows.length && ' (entered rows only)'}
@@ -267,7 +267,7 @@ export default function ReviewSubmitPage() {
                       <button
                         type="button"
                         onClick={() => toggleShowAllRows(section.id)}
-                        className="font-medium text-gold-dark hover:text-navy cursor-pointer"
+                        className="font-medium text-brand hover:text-brand cursor-pointer"
                       >
                         {showAll ? 'Hide blank rows' : `Show all ${allRows.length} template rows`}
                       </button>
@@ -275,25 +275,25 @@ export default function ReviewSubmitPage() {
                   </div>
 
                   {rowsToDisplay.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-warm-border-strong bg-ivory/40 px-4 py-5 text-center text-xs text-slate-muted">
+                    <div className="rounded-xl border border-dashed border-border-strong bg-workspace/40 px-4 py-5 text-center text-xs text-muted">
                       No entries recorded in this section yet.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto rounded-xl border border-warm-border">
-                      <table className="min-w-full divide-y divide-warm-border text-left text-xs">
-                        <thead className="bg-ivory">
+                    <div className="overflow-x-auto rounded-xl border border-border">
+                      <table className="min-w-full divide-y divide-border text-left text-xs">
+                        <thead className="bg-workspace">
                           <tr>
                             {table.columns.map((col) => (
                               <th
                                 key={col.key}
-                                className="px-3 py-2.5 font-semibold text-navy whitespace-nowrap"
+                                className="px-3 py-2.5 font-semibold text-brand whitespace-nowrap"
                               >
                                 {col.label}
                               </th>
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-warm-border/70 bg-white">
+                        <tbody className="divide-y divide-border/70 bg-surface">
                           {rowsToDisplay.map((row) => (
                             <tr key={row.id}>
                               {table.columns.map((col) => {
@@ -304,8 +304,8 @@ export default function ReviewSubmitPage() {
                                     key={col.key}
                                     className={`px-3 py-2 whitespace-nowrap ${
                                       col.type === 'label'
-                                        ? 'font-medium text-navy'
-                                        : 'text-slate-body'
+                                        ? 'font-medium text-brand'
+                                        : 'text-body'
                                     } ${
                                       effectiveType === 'currency' ||
                                       effectiveType === 'number' ||
@@ -323,7 +323,7 @@ export default function ReviewSubmitPage() {
                         </tbody>
                         {table.totalRow && (
                           <tfoot>
-                            <tr className="border-t-2 border-navy/20 bg-navy text-white">
+                            <tr className="border-t-2 border-brand/20 bg-brand text-white">
                               {table.columns.map((col, idx) => {
                                 const isSumCol = table.totalRow.sumColumns.includes(col.key)
                                 return (
@@ -331,7 +331,7 @@ export default function ReviewSubmitPage() {
                                     key={col.key}
                                     className={`px-3 py-2.5 font-semibold whitespace-nowrap ${
                                       idx === 0
-                                        ? 'text-gold-light uppercase tracking-wider'
+                                        ? 'text-accent-light uppercase tracking-wider'
                                         : isSumCol
                                         ? 'text-right tabular-nums text-white'
                                         : ''
@@ -356,11 +356,11 @@ export default function ReviewSubmitPage() {
 
               {/* Net Worth Summary under Liabilities */}
               {section.showNetWorthSummary && (
-                <div className="mt-4 flex flex-col gap-1 rounded-xl border border-gold/35 bg-gold-soft/45 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-navy">
+                <div className="mt-4 flex flex-col gap-1 rounded-xl border border-accent/35 bg-brand-soft/45 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-brand">
                     NET WORTH (Total Assets – Total Liabilities)
                   </span>
-                  <span className="font-serif text-lg font-semibold text-navy tabular-nums">
+                  <span className="font-sans text-lg font-semibold text-brand tabular-nums">
                     {formatCurrencyINR(financialTotals.netWorth)}
                   </span>
                 </div>
@@ -377,12 +377,12 @@ export default function ReviewSubmitPage() {
                         key={field.name}
                         className={field.type === 'textarea' ? 'sm:col-span-2 lg:col-span-3' : ''}
                       >
-                        <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-muted">
+                        <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">
                           {field.label}
                         </dt>
                         <dd
                           className={`mt-1 text-sm break-words ${
-                            isMissing ? 'italic text-slate-muted' : 'font-medium text-navy'
+                            isMissing ? 'italic text-muted' : 'font-medium text-brand'
                           } ${field.type === 'currency' ? 'tabular-nums' : ''}`}
                         >
                           {displayValue}
@@ -399,11 +399,11 @@ export default function ReviewSubmitPage() {
 
       {/* Bottom Submit Action Bar */}
       {!submission && (
-        <Card padding="p-6" className="mt-6 bg-ivory/75">
+        <Card padding="p-6" className="mt-6 bg-workspace/75">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-navy">Final Demo Submission</p>
-              <p className="text-xs text-slate-muted">
+              <p className="text-sm font-semibold text-brand">Final Demo Submission</p>
+              <p className="text-xs text-muted">
                 No data leaves your browser. Submitting records a local prototype confirmation only.
               </p>
             </div>
@@ -432,20 +432,20 @@ export default function ReviewSubmitPage() {
         onCancel={() => setConfirmOpen(false)}
         onConfirm={handleConfirmSubmit}
       >
-        <div className="space-y-1.5 rounded-xl border border-warm-border bg-ivory/70 p-3.5 text-xs text-slate-body">
+        <div className="space-y-1.5 rounded-xl border border-border bg-workspace/70 p-3.5 text-xs text-body">
           <p>
-            <strong className="text-navy">Sections completed:</strong>{' '}
+            <strong className="text-brand">Sections completed:</strong>{' '}
             {progressSummary.completedCount} of {progressSummary.totalSections}
           </p>
           <p>
-            <strong className="text-navy">Client name:</strong>{' '}
+            <strong className="text-brand">Client name:</strong>{' '}
             {answers['personal-profile']?.fullName || 'Demo Client'}
           </p>
           <p>
-            <strong className="text-navy">Calculated Net Worth:</strong>{' '}
+            <strong className="text-brand">Calculated Net Worth:</strong>{' '}
             <span className="tabular-nums">{formatCurrencyINR(financialTotals.netWorth)}</span>
           </p>
-          <p className="text-slate-muted">
+          <p className="text-muted">
             Note: No real backend, email, or advisory filing is triggered in this prototype.
           </p>
         </div>

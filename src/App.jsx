@@ -25,9 +25,9 @@ import ClientNotFoundPage from './pages/client/ClientNotFoundPage'
 
 function FullPageLoader({ message = 'Verifying session...' }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-ivory">
-      <div className="flex items-center gap-3 text-navy">
-        <Loader2 className="h-5 w-5 animate-spin text-gold-dark" />
+    <div className="min-h-screen flex items-center justify-center bg-workspace">
+      <div className="flex items-center gap-3 text-brand">
+        <Loader2 className="h-5 w-5 animate-spin text-brand" />
         <span className="text-sm font-medium">{message}</span>
       </div>
     </div>

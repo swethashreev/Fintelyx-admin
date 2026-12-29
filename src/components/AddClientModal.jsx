@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { validateClientForm } from '../lib/validation'
 
 export default function AddClientModal({ open, onClose, onSaved }) {
   const [advisers, setAdvisers] = useState([])
@@ -46,14 +47,19 @@ export default function AddClientModal({ open, onClose, onSaved }) {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    setSaving(true)
     setFormError(null)
+    const validation = validateClientForm(form)
+    if (!validation.valid) {
+      setFormError(validation.error)
+      return
+    }
+    setSaving(true)
     try {
       const { error: rpcError } = await supabase.rpc('save_client_profile', {
         p_client_id: null,
-        p_full_name: form.full_name,
-        p_email: form.email,
-        p_phone: form.phone,
+        p_full_name: validation.normalized.full_name,
+        p_email: validation.normalized.email,
+        p_phone: validation.normalized.phone,
         p_adviser_id: form.adviser_id,
       })
       if (rpcError) throw rpcError
@@ -68,13 +74,13 @@ export default function AddClientModal({ open, onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-md rounded-md bg-white p-5 shadow-lg border border-slate-200">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900">Add New Client</h2>
+      <div className="w-full max-w-md rounded-md bg-surface p-5 shadow-lg border border-border">
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
+          <h2 className="text-sm font-semibold text-body">Add New Client</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded p-1 text-muted hover:bg-surface-alt hover:text-body"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -89,43 +95,47 @@ export default function AddClientModal({ open, onClose, onSaved }) {
 
         <form onSubmit={handleSave} className="space-y-3">
           <div>
-            <label className="block text-[11px] font-medium text-slate-700 mb-1">Full Name</label>
+            <label className="block text-[11px] font-medium text-body mb-1">Full Name</label>
             <input
               required
               type="text"
+              autoComplete="name"
               value={form.full_name}
               onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-slate-700 mb-1">Email</label>
+            <label className="block text-[11px] font-medium text-body mb-1">Email</label>
             <input
               required
               type="email"
+              autoComplete="email"
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-slate-700 mb-1">Phone</label>
+            <label className="block text-[11px] font-medium text-body mb-1">Phone</label>
             <input
-              type="text"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+91 98000 00000"
               value={form.phone}
               onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-slate-700 mb-1">
+            <label className="block text-[11px] font-medium text-body mb-1">
               Assigned Adviser
             </label>
             <select
               required
               value={form.adviser_id}
               onChange={(e) => setForm((f) => ({ ...f, adviser_id: e.target.value }))}
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
             >
               <option value="">Select adviser...</option>
               {advisers.map((a) => (
@@ -135,18 +145,18 @@ export default function AddClientModal({ open, onClose, onSaved }) {
               ))}
             </select>
           </div>
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-body hover:bg-workspace"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
+              className="rounded-md bg-[#0d2b26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save Client'}
             </button>

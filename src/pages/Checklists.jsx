@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/formatters'
 import { CHECKLIST_SECTIONS, IMPORTANT_DISCLOSURE_TEXT } from '../data/checklistSections'
 import EmptyState from '../components/EmptyState'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 export default function Checklists() {
   const [sections, setSections] = useState([])
@@ -35,6 +36,13 @@ export default function Checklists() {
   })
   const [formError, setFormError] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [pendingMissing, setPendingMissing] = useState(null)
+  const [missingError, setMissingError] = useState(null)
+
+  const [hiddenFields, setHiddenFields] = useState([])
+  const [configSaving, setConfigSaving] = useState(false)
+  const [configNotice, setConfigNotice] = useState(null)
+  const [showAdvancedSchema, setShowAdvancedSchema] = useState(false)
 
   const loadSections = async () => {
     setLoading(true)
@@ -70,16 +78,16 @@ export default function Checklists() {
       return
     }
 
-    const confirmed = window.confirm(
-      `Found ${missing.length} missing checklist section(s) (numbers: ${missing
-        .map((m) => m.section_number)
-        .join(', ')}). Insert only the missing sections without modifying existing ones?`
-    )
-    if (!confirmed) return
+    setMissingError(null)
+    setPendingMissing(missing)
+  }
 
+  const confirmLoadMissingTemplates = async () => {
+    if (!pendingMissing || loadingTemplate) return
     setLoadingTemplate(true)
+    setMissingError(null)
     try {
-      const payload = missing.map((m) => ({
+      const payload = pendingMissing.map((m) => ({
         section_number: m.section_number,
         title: m.title,
         is_published: m.is_published,
@@ -90,11 +98,12 @@ export default function Checklists() {
         .insert(payload)
       if (insErr) throw insErr
       setNotice(
-        `Added ${missing.length} missing section(s). Existing sections were left untouched.`
+        `Added ${pendingMissing.length} missing section(s). Existing sections were left untouched.`
       )
+      setPendingMissing(null)
       await loadSections()
     } catch (err) {
-      setError(err.message || 'Failed to load official checklist template.')
+      setMissingError(err.message || 'Failed to load official checklist template.')
     } finally {
       setLoadingTemplate(false)
     }
@@ -115,7 +124,7 @@ export default function Checklists() {
     setModalOpen(true)
   }
 
-  const openEdit = (section) => {
+  const openEdit = async (section) => {
     setEditing(section)
     setForm({
       section_number: section.section_number,
@@ -123,8 +132,52 @@ export default function Checklists() {
       is_published: section.is_published,
       form_schema: JSON.stringify(section.form_schema ?? [], null, 2),
     })
+    setHiddenFields([])
+    setConfigNotice(null)
+    setShowAdvancedSchema(false)
     setFormError(null)
     setModalOpen(true)
+
+    const { data, error: cfgErr } = await supabase
+      .from('global_checklist_configs')
+      .select('hidden_fields')
+      .eq('section_id', section.id)
+      .maybeSingle()
+    if (!cfgErr && Array.isArray(data?.hidden_fields)) {
+      setHiddenFields(data.hidden_fields)
+    }
+  }
+
+  const toggleFieldVisibility = (fieldKey) => {
+    setConfigNotice(null)
+    setHiddenFields((prev) =>
+      prev.includes(fieldKey) ? prev.filter((k) => k !== fieldKey) : [...prev, fieldKey]
+    )
+  }
+
+  const handleSaveGlobalConfig = async () => {
+    if (!editing) return
+    setConfigSaving(true)
+    setConfigNotice(null)
+    setFormError(null)
+    try {
+      const { error: upsErr } = await supabase
+        .from('global_checklist_configs')
+        .upsert(
+          {
+            section_id: editing.id,
+            hidden_fields: hiddenFields,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'section_id' }
+        )
+      if (upsErr) throw upsErr
+      setConfigNotice('Saved global field visibility configuration for all clients.')
+    } catch (err) {
+      setFormError(err.message || 'Failed to save global configuration.')
+    } finally {
+      setConfigSaving(false)
+    }
   }
 
   const handleSave = async (e) => {
@@ -191,18 +244,15 @@ export default function Checklists() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006b5e]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
             Questionnaire Configuration
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0d2c26]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-body">
             Financial Checklists
           </h1>
-          <p className="mt-1 text-sm text-[#71827c]">
-            {sections.length} of 12 sections configured ({publishedCount} published) in{' '}
-            <code className="bg-[#ebeff5] px-1.5 py-0.5 rounded text-[11px] text-[#263a35]">
-              financial_checklist_sections
-            </code>
-            .
+          <p className="mt-1 text-sm text-muted">
+            {sections.length} of 12 sections configured ({publishedCount} published) for client
+            financial discovery.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -210,7 +260,7 @@ export default function Checklists() {
             type="button"
             onClick={handleLoadMissingTemplates}
             disabled={loadingTemplate || loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-body hover:bg-workspace disabled:opacity-50 transition"
             title="Safely inserts only missing sections (never overwrites existing ones)"
           >
             <Download className="h-3.5 w-3.5" />
@@ -220,7 +270,7 @@ export default function Checklists() {
             type="button"
             onClick={openCreate}
             disabled={sections.length >= 12}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Section
@@ -236,14 +286,14 @@ export default function Checklists() {
       )}
 
       {notice && (
-        <div className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+        <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success-soft px-3.5 py-2.5 text-xs text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{notice}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-md border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+        <div className="rounded-md border border-border bg-surface p-10 text-center text-xs text-muted">
           Loading checklist sections...
         </div>
       ) : sections.length === 0 ? (
@@ -259,40 +309,40 @@ export default function Checklists() {
             return (
               <div
                 key={section.id}
-                className="rounded-md border border-slate-200 bg-white p-4 hover:border-teal-500/50 transition flex flex-col justify-between gap-3"
+                className="rounded-md border border-border bg-surface p-4 hover:border-teal-500/50 transition flex flex-col justify-between gap-3"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                    <span className="inline-flex items-center rounded bg-surface-alt border border-border px-2 py-0.5 text-[11px] font-semibold text-body">
                       Section {section.section_number}
                     </span>
                     <span
                       className={`inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium border ${
                         section.is_published
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                          ? 'bg-success-soft text-success border-success/30'
+                          : 'bg-surface-alt text-muted border-border'
                       }`}
                     >
                       {section.is_published ? 'Published' : 'Hidden'}
                     </span>
                   </div>
-                  <h3 className="text-sm font-semibold text-slate-900">{section.title}</h3>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <h3 className="text-sm font-semibold text-body">{section.title}</h3>
+                  <p className="mt-1 text-[11px] text-muted">
                     {fields.length} field(s) · Updated {formatDate(section.updated_at)}
                   </p>
                 </div>
-                <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-slate-100">
+                <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-border">
                   <button
                     type="button"
                     onClick={() => setViewingSection(section)}
-                    className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"
+                    className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-brand hover:bg-brand-soft"
                   >
                     <ListChecks className="h-3 w-3" /> Fields
                   </button>
                   <button
                     type="button"
                     onClick={() => togglePublished(section)}
-                    className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-body hover:bg-surface-alt"
                   >
                     {section.is_published ? (
                       <>
@@ -307,7 +357,7 @@ export default function Checklists() {
                   <button
                     type="button"
                     onClick={() => openEdit(section)}
-                    className="inline-flex items-center gap-1 rounded bg-[#0d2c26] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#155b50]"
+                    className="inline-flex items-center gap-1 rounded bg-brand px-2 py-1 text-[11px] font-medium text-white hover:bg-brand-dark"
                   >
                     <Pencil className="h-3 w-3" /> Edit
                   </button>
@@ -321,20 +371,20 @@ export default function Checklists() {
       {/* Visual Field & Options Viewer Modal */}
       {viewingSection && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-3xl rounded-md bg-white p-5 shadow-lg border border-slate-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+          <div className="w-full max-w-3xl rounded-md bg-surface p-5 shadow-lg border border-border max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-body">
                   Section {viewingSection.section_number}: {viewingSection.title}
                 </h2>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-muted">
                   Visual field and predefined option definitions
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setViewingSection(null)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded p-1 text-muted hover:bg-surface-alt"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -352,16 +402,16 @@ export default function Checklists() {
             )}
 
             {Number(viewingSection.section_number) === 12 && (
-              <div className="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 whitespace-pre-line leading-relaxed">
-                <p className="font-semibold text-slate-900 mb-1.5">Official Disclosure Text</p>
+              <div className="mb-4 rounded-md border border-border bg-workspace p-3.5 text-xs text-body whitespace-pre-line leading-relaxed">
+                <p className="font-semibold text-body mb-1.5">Official Disclosure Text</p>
                 {IMPORTANT_DISCLOSURE_TEXT}
               </div>
             )}
 
             {Array.isArray(viewingSection.form_schema) && viewingSection.form_schema.length > 0 ? (
-              <div className="overflow-x-auto rounded-md border border-slate-200">
+              <div className="overflow-x-auto rounded-md border border-border">
                 <table className="min-w-full divide-y divide-slate-200 text-xs">
-                  <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
                     <tr>
                       <th className="px-3 py-2">Field Label</th>
                       <th className="px-3 py-2">Key</th>
@@ -372,7 +422,7 @@ export default function Checklists() {
                   <tbody className="divide-y divide-slate-100">
                     {viewingSection.form_schema.map((field, idx) => (
                       <tr key={field.key || idx} className="hover:bg-slate-50/70">
-                        <td className="px-3 py-2 font-medium text-slate-900">
+                        <td className="px-3 py-2 font-medium text-body">
                           <span className="inline-flex items-center gap-1.5">
                             {field.label || field.name || '—'}
                             {field.required && <span className="text-rose-500">*</span>}
@@ -384,17 +434,17 @@ export default function Checklists() {
                             )}
                           </span>
                         </td>
-                        <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
+                        <td className="px-3 py-2 font-mono text-[11px] text-muted">
                           {field.key || '—'}
                         </td>
-                        <td className="px-3 py-2 text-slate-600">{field.type || 'text'}</td>
-                        <td className="px-3 py-2 text-[11px] text-slate-600">
+                        <td className="px-3 py-2 text-muted">{field.type || 'text'}</td>
+                        <td className="px-3 py-2 text-[11px] text-muted">
                           {Array.isArray(field.options) && field.options.length > 0 ? (
                             <div className="flex flex-wrap gap-1">
                               {field.options.map((opt) => (
                                 <span
                                   key={opt}
-                                  className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700"
+                                  className="rounded bg-surface-alt px-1.5 py-0.5 text-body"
                                 >
                                   {opt}
                                 </span>
@@ -410,16 +460,16 @@ export default function Checklists() {
                 </table>
               </div>
             ) : (
-              <p className="text-xs text-slate-500 py-6 text-center">
-                No fields are defined in this section&apos;s <code className="bg-slate-100 px-1 rounded">form_schema</code> yet.
+              <p className="text-xs text-muted py-6 text-center">
+                No fields are defined in this section&apos;s <code className="bg-surface-alt px-1 rounded">form_schema</code> yet.
               </p>
             )}
 
-            <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
+            <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setViewingSection(null)}
-                className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-body hover:bg-workspace"
               >
                 Close
               </button>
@@ -430,7 +480,7 @@ export default function Checklists() {
                   setViewingSection(null)
                   openEdit(target)
                 }}
-                className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50]"
+                className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark"
               >
                 Edit JSON Schema
               </button>
@@ -439,18 +489,27 @@ export default function Checklists() {
         </div>
       )}
 
-      {/* JSON Schema Editor Modal */}
+      {/* Client-Specific Configuration & Section Editor Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-xl rounded-md bg-white p-5 shadow-lg border border-slate-200">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <h2 className="text-sm font-semibold text-slate-900">
-                {editing ? `Edit Section ${editing.section_number}` : 'New Checklist Section'}
-              </h2>
+          <div className="w-full max-w-2xl rounded-md bg-surface p-5 shadow-lg border border-border max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
+              <div>
+                <h2 className="text-sm font-semibold text-body">
+                  {editing
+                    ? `Configure Section ${editing.section_number}: ${editing.title}`
+                    : 'New Checklist Section'}
+                </h2>
+                {editing && (
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Toggle field visibility per client without modifying the master template or saved answers.
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded p-1 text-muted hover:bg-surface-alt"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -460,10 +519,87 @@ export default function Checklists() {
                 {formError}
               </div>
             )}
+            {configNotice && (
+              <div className="mb-3 flex items-center gap-2 rounded-md border border-success/30 bg-success-soft p-2.5 text-xs text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{configNotice}</span>
+              </div>
+            )}
+
+            {editing && (
+              <div className="mb-4 rounded-md border border-border bg-workspace p-4 space-y-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Global Field Visibility (Applies to All Clients)
+                </p>
+
+                <div className="max-h-60 overflow-y-auto rounded-md border border-border bg-surface divide-y divide-border">
+                  {Array.isArray(editing.form_schema) && editing.form_schema.length > 0 ? (
+                    editing.form_schema.map((field, idx) => {
+                      const key = field.key || field.name || `field_${idx}`
+                      const isVisible = !hiddenFields.includes(key)
+                      return (
+                        <label
+                          key={key}
+                          className="flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-workspace cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={isVisible}
+                              onChange={() => toggleFieldVisibility(key)}
+                              className="rounded border-border-strong text-brand focus:ring-brand"
+                            />
+                            <span className="font-medium text-body truncate">
+                              {field.label || field.name || key}
+                              {field.required && <span className="text-rose-500 ml-0.5">*</span>}
+                            </span>
+                          </span>
+                          <span className="font-mono text-[10px] text-muted shrink-0">
+                            {isVisible ? 'Visible' : 'Hidden'}
+                          </span>
+                        </label>
+                      )
+                    })
+                  ) : (
+                    <p className="px-3 py-4 text-center text-xs text-muted">
+                      No fields defined in this section&apos;s master schema.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[11px] text-muted">
+                    {hiddenFields.length} hidden field(s) across all clients
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveGlobalConfig}
+                    disabled={configSaving}
+                    className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-60"
+                  >
+                    {configSaving ? 'Saving...' : 'Save Configuration'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {editing && (
+              <button
+                type="button"
+                onClick={() => setShowAdvancedSchema((prev) => !prev)}
+                className="mb-3 text-[11px] font-medium text-brand hover:underline"
+              >
+                {showAdvancedSchema
+                  ? 'Hide Master Section & JSON Schema'
+                  : 'Advanced: Edit Master Section & JSON Schema'}
+              </button>
+            )}
+
+            {(!editing || showAdvancedSchema) && (
             <form onSubmit={handleSave} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  <label className="block text-[11px] font-medium text-body mb-1">
                     Number (1–12)
                   </label>
                   <input
@@ -473,60 +609,82 @@ export default function Checklists() {
                     max={12}
                     value={form.section_number}
                     onChange={(e) => setForm((f) => ({ ...f, section_number: e.target.value }))}
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                    className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">Title</label>
+                  <label className="block text-[11px] font-medium text-body mb-1">Title</label>
                   <input
                     required
                     type="text"
                     value={form.title}
                     onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                    className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                   />
                 </div>
               </div>
-              <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+              <label className="inline-flex items-center gap-2 text-xs text-body">
                 <input
                   type="checkbox"
                   checked={form.is_published}
                   onChange={(e) => setForm((f) => ({ ...f, is_published: e.target.checked }))}
-                  className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  className="rounded border-border-strong text-teal-600 focus:ring-teal-500"
                 />
                 Published to clients and advisers
               </label>
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-body mb-1">
                   Form Schema (JSON array)
                 </label>
                 <textarea
                   rows={8}
                   value={form.form_schema}
                   onChange={(e) => setForm((f) => ({ ...f, form_schema: e.target.value }))}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-[11px] focus:border-teal-600 focus:outline-none"
+                  className="w-full rounded-md border border-border-strong px-3 py-2 font-mono text-[11px] focus:border-teal-600 focus:outline-none"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-body hover:bg-workspace"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
+                  className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Section'}
                 </button>
               </div>
             </form>
+            )}
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingMissing)}
+        title="Load missing checklist sections"
+        recordLabel={
+          pendingMissing
+            ? `${pendingMissing.length} missing section(s): ${pendingMissing
+                .map((m) => m.section_number)
+                .join(', ')}`
+            : ''
+        }
+        description="Insert only the missing official sections without modifying existing configurations."
+        confirmLabel="Load Missing Sections"
+        loading={loadingTemplate}
+        error={missingError}
+        onConfirm={confirmLoadMissingTemplates}
+        onCancel={() => {
+          setPendingMissing(null)
+          setMissingError(null)
+        }}
+      />
     </div>
   )
 }

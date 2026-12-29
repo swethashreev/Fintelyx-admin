@@ -1,51 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  /* Deep Teal / Emerald Green Fintech Palette */
+  /* Surfaces & Neutrals */
   --color-workspace: #f7faf9;
-  --color-ivory: #f7faf9;
-  --color-ivory-dark: #e6f0ec;
-  --color-warm-border: #dce8e3;
-  --color-warm-border-strong: #c2d6ce;
+  --color-surface: #ffffff;
+  --color-surface-alt: #e6f0ec;
+  --color-border: #dce8e3;
+  --color-border-strong: #c2d6ce;
 
-  /* Primary Deep Teal Green */
-  --color-navy: #006b5e;
-  --color-navy-light: #0a584d;
-  --color-navy-muted: #1b7f72;
-  --color-navy-soft: #ddf2ea;
+  /* Brand (Deep Teal) */
+  --color-brand: #006b5e;
+  --color-brand-dark: #0a584d;
+  --color-brand-muted: #1b7f72;
+  --color-brand-soft: #ddf2ea;
 
-  /* Admin Sidebar */
-  --color-teal-sidebar: #0d2b26;
-  --color-teal-sidebar-hover: #143f38;
-  --color-teal-sidebar-active: #006b5e;
-  --color-teal-brand: #006b5e;
-  --color-teal-accent: #3b8f83;
+  /* Accent (Soft Teal) */
+  --color-accent: #3b8f83;
+  --color-accent-light: #7cc4b5;
 
-  /* Soft Mint Accent */
-  --color-gold: #3b8f83;
-  --color-gold-light: #7cc4b5;
-  --color-gold-dark: #006b5e;
-  --color-gold-soft: #ddf2ea;
+  /* Sidebar (Deep Forest Green) */
+  --color-sidebar: #0d2b26;
+  --color-sidebar-hover: #143f38;
+  --color-sidebar-active: #006b5e;
 
   /* Typography Colors */
-  --color-slate-body: #263a35;
-  --color-slate-muted: #71827c;
+  --color-body: #263a35;
+  --color-muted: #71827c;
 
   /* Semantic Status Colors */
-  --color-emerald-deep: #006b5e;
-  --color-emerald-soft: #ddf2ea;
-  --color-amber-deep: #946216;
-  --color-amber-soft: #f9f3e4;
-  --color-crimson-deep: #9b2c2c;
-  --color-crimson-soft: #fdf2f2;
+  --color-success: #006b5e;
+  --color-success-soft: #ddf2ea;
+  --color-warning: #946216;
+  --color-warning-soft: #f9f3e4;
+  --color-danger: #9b2c2c;
+  --color-danger-soft: #fdf2f2;
 
   /* Typography */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Restrained Elevation */
   --shadow-card: 0 1px 3px rgba(13, 43, 38, 0.05), 0 4px 12px rgba(13, 43, 38, 0.03);
-  --shadow-card-hover: 0 4px 12px rgba(13, 43, 38, 0.09);
   --shadow-modal: 0 20px 48px rgba(13, 43, 38, 0.16);
 }
 
@@ -53,7 +48,7 @@
   html {
     font-family: var(--font-sans);
     background-color: var(--color-workspace);
-    color: var(--color-slate-body);
+    color: var(--color-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -62,8 +57,7 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--color-workspace);
-    color: var(--color-slate-body);
-    transition: background-color 150ms ease, color 150ms ease;
+    color: var(--color-body);
   }
 
   .tabular-nums {
@@ -71,76 +65,9 @@
   }
 
   :focus-visible {
-    outline: 2px solid #006b5e;
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
-}
-
-/* ================= DARK THEME ================= */
-html.dark {
-  color-scheme: dark;
-  --color-workspace: #0f1b19;
-  --color-ivory: #0f1b19;
-  --color-ivory-dark: #162623;
-  --color-warm-border: #253d38;
-  --color-warm-border-strong: #32504a;
-  --color-navy-soft: #1a322d;
-  --color-gold-soft: #1a322d;
-  --color-slate-body: #dce8e4;
-  --color-slate-muted: #92aba3;
-}
-
-html.dark body {
-  background-color: #0f1b19;
-  color: #dce8e4;
-}
-
-html.dark .bg-white,
-html.dark header.bg-white {
-  background-color: #162623 !important;
-  color: #e6f0ec;
-}
-
-html.dark .bg-\[\#f7faf9\],
-html.dark .bg-\[\#f7faf9\]\/60,
-html.dark .bg-\[\#f7faf9\]\/70,
-html.dark .bg-slate-50 {
-  background-color: #0f1b19 !important;
-}
-
-html.dark .border-\[\#dce8e3\],
-html.dark .border-slate-200,
-html.dark .border-slate-100 {
-  border-color: #253d38 !important;
-}
-
-html.dark .text-\[\#0d2c26\],
-html.dark .text-\[\#263a35\],
-html.dark .text-slate-900,
-html.dark .text-slate-800 {
-  color: #e6f0ec !important;
-}
-
-html.dark .text-\[\#71827c\],
-html.dark .text-slate-500,
-html.dark .text-slate-600 {
-  color: #92aba3 !important;
-}
-
-html.dark input,
-html.dark select,
-html.dark textarea {
-  background-color: #10201d !important;
-  color: #e6f0ec !important;
-  border-color: #2d4742 !important;
-}
-
-html.dark thead {
-  background-color: #10201d !important;
-}
-
-html.dark tr:hover {
-  background-color: rgba(59, 143, 131, 0.08) !important;
 }
 
 /* Compact density preference */
@@ -159,6 +86,6 @@ html[data-density="compact"] th {
   background: transparent;
 }
 .subtle-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--color-warm-border-strong);
+  background-color: var(--color-border-strong);
   border-radius: 3px;
 }

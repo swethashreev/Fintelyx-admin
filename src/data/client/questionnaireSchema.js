@@ -11,6 +11,7 @@ export const DISCLOSURE_PARAGRAPHS = [
   'This document does not constitute investment advice, financial planning advice, tax advice, or legal advice. Clients are advised to consult a SEBI Registered Investment Adviser for comprehensive financial planning, a qualified Chartered Accountant for tax-related matters, and a legal professional for estate planning and legal matters.',
   'Mutual fund investments are subject to market risks. Past performance is not indicative of future returns. Please read all scheme-related documents carefully before investing. The NAV of schemes may go up or down depending on the factors and forces affecting the securities markets.',
   'All information provided by the client in this checklist is strictly confidential and will be used solely for the purpose of understanding suitability for mutual fund products. Fintelyx will not share this information with any third party without the explicit consent of the client, except as required by law or regulatory requirements.',
+  '[Pending legal and SEBI compliance review]',
 ]
 
 export const DISCLOSURE_FOOTER = 'FINTELYX  |  Confidential – For Client Use Only  |  © Fintelyx 2026'
@@ -47,7 +48,7 @@ export const QUESTIONNAIRE_SECTIONS = [
         { key: 'dateOfBirth', label: 'Date of Birth', type: 'date', minWidth: 'min-w-[145px]' },
         { key: 'relationship', label: 'Relationship', type: 'text', placeholder: 'e.g., Self, Spouse', minWidth: 'min-w-[130px]' },
         { key: 'occupation', label: 'Occupation', type: 'text', placeholder: 'Occupation', minWidth: 'min-w-[150px]' },
-        { key: 'panAadhaar', label: 'PAN / Aadhaar', type: 'text', placeholder: 'DEMO ONLY', minWidth: 'min-w-[150px]' },
+        { key: 'panAadhaar', label: 'PAN / Aadhaar', type: 'text', placeholder: 'e.g., ABCDE1234F', minWidth: 'min-w-[150px]' },
         { key: 'mobile', label: 'Mobile', type: 'tel', placeholder: '+91 98000 00000', minWidth: 'min-w-[145px]' },
         { key: 'email', label: 'Email', type: 'email', placeholder: 'name@fintelyx.demo', minWidth: 'min-w-[185px]' },
         {
@@ -75,7 +76,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'income',
     number: 2,
-    title: 'INCOME  (Monthly, ₹)',
+    title: 'Income (Monthly, ₹)',
     shortTitle: 'Income',
     icon: 'Wallet',
     estimatedMinutes: 3,
@@ -96,7 +97,6 @@ export const QUESTIONNAIRE_SECTIONS = [
           label: 'Net Approx (₹)',
           type: 'currency',
           placeholder: '0',
-          helper: 'Manual entry (formula pending)',
           minWidth: 'min-w-[140px]',
         },
         { key: 'nature', label: 'Nature', type: 'text', placeholder: 'Free text', minWidth: 'min-w-[125px]' },
@@ -134,7 +134,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'expenses',
     number: 3,
-    title: 'EXPENSES  (Monthly, ₹)',
+    title: 'Expenses (Monthly, ₹)',
     shortTitle: 'Expenses',
     icon: 'Receipt',
     estimatedMinutes: 4,
@@ -205,8 +205,7 @@ export const QUESTIONNAIRE_SECTIONS = [
         type: 'currency',
         allowNegative: true,
         placeholder: '0',
-        helper:
-          'Manually editable (formula pending confirmation against approved Excel template). Negative values allowed for deficit.',
+        helper: 'Enter your net monthly surplus or deficit (negative values allowed).',
         fullWidth: true,
       },
     ],
@@ -214,7 +213,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'assets',
     number: 4,
-    title: 'ASSETS',
+    title: 'Assets',
     shortTitle: 'Assets',
     icon: 'Landmark',
     estimatedMinutes: 5,
@@ -283,7 +282,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'liabilities',
     number: 5,
-    title: 'LIABILITIES',
+    title: 'Liabilities',
     shortTitle: 'Liabilities',
     icon: 'CreditCard',
     estimatedMinutes: 3,
@@ -338,7 +337,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'protection-insurance',
     number: 6,
-    title: 'PROTECTION – LIFE, HEALTH & GENERAL INSURANCE',
+    title: 'Protection – Life, Health & General Insurance',
     shortTitle: 'Protection & Insurance',
     icon: 'ShieldCheck',
     estimatedMinutes: 4,
@@ -392,7 +391,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'existing-investments',
     number: 7,
-    title: 'EXISTING INVESTMENTS – MUTUAL FUNDS, STOCKS & OTHER SECURITIES',
+    title: 'Existing Investments – Mutual Funds, Stocks & Other Securities',
     shortTitle: 'Existing Investments',
     icon: 'TrendingUp',
     estimatedMinutes: 4,
@@ -407,7 +406,7 @@ export const QUESTIONNAIRE_SECTIONS = [
       rowPrefix: 'inv-custom',
       columns: [
         { key: 'name', label: 'Fund / Stock / Bond Name', type: 'text', placeholder: 'Security name', minWidth: 'min-w-[220px]' },
-        { key: 'folioAccountNo', label: 'Folio / Account No.', type: 'text', placeholder: 'DEMO ONLY', minWidth: 'min-w-[150px]' },
+        { key: 'folioAccountNo', label: 'Folio / Account No.', type: 'text', placeholder: 'e.g., Folio #123456', minWidth: 'min-w-[150px]' },
         { key: 'unitsQty', label: 'Units / Qty', type: 'number', placeholder: '0', minWidth: 'min-w-[110px]' },
         { key: 'purchaseNavPrice', label: 'Purchase NAV / Price (₹)', type: 'currency', placeholder: '0', minWidth: 'min-w-[155px]' },
         { key: 'currentNavPrice', label: 'Current NAV / Price (₹)', type: 'currency', placeholder: '0', minWidth: 'min-w-[155px]' },
@@ -445,7 +444,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'tax-profile',
     number: 8,
-    title: 'TAX PROFILE',
+    title: 'Tax Profile',
     shortTitle: 'Tax Profile',
     icon: 'FileSpreadsheet',
     estimatedMinutes: 3,
@@ -541,7 +540,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'financial-goals',
     number: 9,
-    title: 'FINANCIAL GOALS',
+    title: 'Financial Goals',
     shortTitle: 'Financial Goals',
     icon: 'Target',
     estimatedMinutes: 4,
@@ -617,13 +616,11 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'risk-profiling',
     number: 10,
-    title: 'RISK PROFILING & INVESTOR PREFERENCES',
+    title: 'Risk Profiling & Investor Preferences',
     shortTitle: 'Risk Profiling',
     icon: 'Gauge',
     estimatedMinutes: 3,
-    description: 'Exact 11 risk profiling and investor preference questions from the Fintelyx checklist.',
-    infoNote:
-      'Prototype validation note: Questions 1–9 and 11 are currently marked required for final demo submission — pending mentor confirmation before production.',
+    description: 'Assess your risk tolerance, investment horizon, and investor preferences.',
     fields: [
       {
         name: 'riskTolerance',
@@ -737,7 +734,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'estate-planning',
     number: 11,
-    title: 'ESTATE PLANNING & OTHER IMPORTANT DETAILS',
+    title: 'Estate Planning & Other Important Details',
     shortTitle: 'Estate Planning',
     icon: 'ScrollText',
     estimatedMinutes: 3,
@@ -758,20 +755,32 @@ export const QUESTIONNAIRE_SECTIONS = [
       {
         name: 'powerOfAttorneyHufTrust',
         label: 'Power of Attorney / HUF / Trust Structures?',
-        type: 'select',
-        options: ['Yes', 'No'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+          { value: 'N/A', label: 'Not Applicable' },
+        ],
       },
       {
         name: 'businessSuccessionPlan',
         label: 'Business Succession Plan in place?',
-        type: 'select',
-        options: ['Yes', 'No', 'N/A'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+          { value: 'N/A', label: 'Not Applicable' },
+        ],
       },
       {
         name: 'jointAccounts',
         label: 'Joint Accounts – Any?',
-        type: 'select',
-        options: ['Yes', 'No'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+          { value: 'N/A', label: 'Not Applicable' },
+        ],
       },
       {
         name: 'existingAdviserCaLawyer',
@@ -782,20 +791,32 @@ export const QUESTIONNAIRE_SECTIONS = [
       {
         name: 'outstandingLitigation',
         label: 'Any Outstanding Litigation / Legal Disputes?',
-        type: 'select',
-        options: ['Yes', 'No'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+          { value: 'N/A', label: 'Not Applicable' },
+        ],
       },
       {
         name: 'overseasAssetsForeignIncome',
         label: 'Overseas Assets / Foreign Income?',
-        type: 'select',
-        options: ['Yes', 'No'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+          { value: 'N/A', label: 'Not Applicable' },
+        ],
       },
       {
         name: 'fatcaCrsApplicable',
         label: 'FATCA / CRS Applicable?',
-        type: 'select',
-        options: ['Yes', 'No'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+          { value: 'N/A', label: 'Not Applicable' },
+        ],
       },
       {
         name: 'kycStatus',
@@ -806,14 +827,21 @@ export const QUESTIONNAIRE_SECTIONS = [
       {
         name: 'pendingClaims',
         label: 'Any Pending Claims (Insurance, PF, etc.)?',
-        type: 'select',
-        options: ['Yes', 'No'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+          { value: 'N/A', label: 'Not Applicable' },
+        ],
       },
       {
         name: 'contingencyFundInPlace',
         label: 'Is a Contingency Fund in place?',
-        type: 'select',
-        options: ['Yes', 'No'],
+        type: 'radio-cards',
+        options: [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+        ],
       },
       {
         name: 'contingencyFundAmount',
@@ -835,7 +863,7 @@ export const QUESTIONNAIRE_SECTIONS = [
   {
     id: 'important-disclosure',
     number: 12,
-    title: 'IMPORTANT DISCLOSURE',
+    title: 'Important Disclosure',
     shortTitle: 'Important Disclosure',
     icon: 'FileCheck2',
     estimatedMinutes: 2,
@@ -1089,7 +1117,7 @@ export function formatCurrencyINR(value) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 0,
   }).format(num)
 }
 

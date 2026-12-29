@@ -8,8 +8,8 @@ export default function ProtectedRoute({ allowedRoles = ['admin', 'adviser'], ch
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex items-center gap-3 text-slate-600">
+      <div className="min-h-screen flex items-center justify-center bg-workspace">
+        <div className="flex items-center gap-3 text-muted">
           <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
           <span className="text-sm font-medium">Verifying session...</span>
         </div>

@@ -3,12 +3,12 @@ import { formatCurrencyINR, sumTableColumn } from '../../data/client/questionnai
 import Button from './Button'
 
 const cellBaseClass =
-  'w-full rounded-lg border bg-white px-2.5 py-2 text-xs text-navy placeholder:text-slate-muted/65 transition-colors focus:outline-none focus:ring-2'
+  'w-full rounded-lg border bg-surface px-2.5 py-2 text-xs text-brand placeholder:text-muted/65 transition-colors focus:outline-none focus:ring-2'
 
 function getCellBorder(hasError) {
   return hasError
-    ? 'border-crimson-deep/70 focus:border-crimson-deep focus:ring-crimson-deep/15'
-    : 'border-warm-border-strong/80 hover:border-navy/35 focus:border-gold focus:ring-gold/20'
+    ? 'border-danger/70 focus:border-danger focus:ring-danger/15'
+    : 'border-border-strong/80 hover:border-brand/35 focus:border-accent focus:ring-accent/20'
 }
 
 export default function ExcelMatrixTable({
@@ -34,7 +34,7 @@ export default function ExcelMatrixTable({
     if (col.type === 'label') {
       if (row.isFixed) {
         return (
-          <span className="block py-1 text-xs font-medium leading-snug text-navy">
+          <span className="block py-1 text-xs font-medium leading-snug text-brand">
             {value}
           </span>
         )
@@ -75,7 +75,7 @@ export default function ExcelMatrixTable({
       return (
         <div className="relative">
           <span
-            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-xs text-slate-muted"
+            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-xs text-muted"
             aria-hidden="true"
           >
             ₹
@@ -111,7 +111,7 @@ export default function ExcelMatrixTable({
             className={`${cellBaseClass} ${getCellBorder(hasError)} pr-6 text-right tabular-nums`}
           />
           <span
-            className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-xs text-slate-muted"
+            className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-xs text-muted"
             aria-hidden="true"
           >
             %
@@ -138,25 +138,25 @@ export default function ExcelMatrixTable({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-2xl border border-warm-border bg-white shadow-xs">
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-xs">
         <table className="min-w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-warm-border bg-ivory">
+            <tr className="border-b border-border bg-workspace">
               {table.columns.map((col, idx) => (
                 <th
                   key={col.key}
                   scope="col"
-                  className={`px-3 py-3 align-bottom text-[11px] font-semibold uppercase tracking-wider text-navy ${
+                  className={`px-3 py-3 align-bottom text-[11px] font-semibold uppercase tracking-wider text-brand ${
                     col.minWidth || 'min-w-[130px]'
                   } ${
                     idx === 0
-                      ? 'md:sticky md:left-0 md:z-10 md:bg-ivory md:border-r md:border-warm-border/70'
+                      ? 'md:sticky md:left-0 md:z-10 md:bg-workspace md:border-r md:border-border/70'
                       : ''
                   }`}
                 >
                   <span className="block leading-tight">{col.label}</span>
                   {col.helper && (
-                    <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-gold-dark">
+                    <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-brand">
                       {col.helper}
                     </span>
                   )}
@@ -165,21 +165,21 @@ export default function ExcelMatrixTable({
               {canAddRow && !disabled && (
                 <th
                   scope="col"
-                  className="w-10 px-2 py-3 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-muted"
+                  className="w-10 px-2 py-3 text-center text-[10px] font-semibold uppercase tracking-wider text-muted"
                   aria-label="Row action"
                 />
               )}
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-warm-border/70">
+          <tbody className="divide-y divide-border/70">
             {safeRows.map((row, rowIndex) => {
               const isCustom = row.isFixed === false
               return (
                 <tr
                   key={row.id}
-                  className={`transition-colors hover:bg-ivory/35 ${
-                    isCustom ? 'bg-gold-soft/15' : rowIndex % 2 === 1 ? 'bg-ivory/20' : 'bg-white'
+                  className={`transition-colors hover:bg-workspace/35 ${
+                    isCustom ? 'bg-brand-soft/15' : rowIndex % 2 === 1 ? 'bg-workspace/20' : 'bg-surface'
                   }`}
                 >
                   {table.columns.map((col, colIndex) => {
@@ -190,19 +190,19 @@ export default function ExcelMatrixTable({
                         key={col.key}
                         className={`px-3 py-2.5 align-top ${
                           colIndex === 0
-                            ? `md:sticky md:left-0 md:z-10 md:border-r md:border-warm-border/70 ${
+                            ? `md:sticky md:left-0 md:z-10 md:border-r md:border-border/70 ${
                                 isCustom
                                   ? 'md:bg-[#fcf9f2]'
                                   : rowIndex % 2 === 1
                                   ? 'md:bg-[#fcfbf8]'
-                                  : 'md:bg-white'
+                                  : 'md:bg-surface'
                               }`
                             : ''
                         }`}
                       >
                         {renderCellInput(row, col, Boolean(cellError))}
                         {cellError && (
-                          <p className="mt-1 text-[10px] leading-tight text-crimson-deep">
+                          <p className="mt-1 text-[10px] leading-tight text-danger">
                             {cellError}
                           </p>
                         )}
@@ -216,7 +216,7 @@ export default function ExcelMatrixTable({
                         <button
                           type="button"
                           onClick={() => onRemoveRow(row.id)}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-crimson-deep/80 transition-colors hover:bg-crimson-soft hover:text-crimson-deep cursor-pointer"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-danger/80 transition-colors hover:bg-danger-soft hover:text-danger cursor-pointer"
                           title="Remove custom row"
                           aria-label="Remove custom row"
                         >
@@ -234,7 +234,7 @@ export default function ExcelMatrixTable({
 
           {table.totalRow && (
             <tfoot>
-              <tr className="border-t-2 border-navy/20 bg-navy text-white">
+              <tr className="border-t-2 border-brand/20 bg-brand text-white">
                 {table.columns.map((col, idx) => {
                   const isSumCol = table.totalRow.sumColumns.includes(col.key)
                   const totalValue = isSumCol ? sumTableColumn(safeRows, col.key) : null
@@ -243,7 +243,7 @@ export default function ExcelMatrixTable({
                       key={col.key}
                       className={`px-3 py-3 text-xs font-semibold ${
                         idx === 0
-                          ? 'uppercase tracking-wider text-gold-light md:sticky md:left-0 md:z-10 md:bg-navy md:border-r md:border-white/10'
+                          ? 'uppercase tracking-wider text-accent-light md:sticky md:left-0 md:z-10 md:bg-brand md:border-r md:border-white/10'
                           : isSumCol
                           ? 'text-right tabular-nums text-white'
                           : 'text-white/40'
@@ -265,7 +265,7 @@ export default function ExcelMatrixTable({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[11px] text-slate-muted">
+        <p className="text-[11px] text-muted">
           Scroll horizontally on smaller screens to view all {table.columns.length} columns.
           {table.mode === 'fixed'
             ? ' Predefined Excel rows are locked to preserve template structure.'

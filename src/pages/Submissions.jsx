@@ -53,7 +53,7 @@ export default function Submissions() {
   const [responses, setResponses] = useState([])
   const [clients, setClients] = useState([])
   const [sections, setSections] = useState([])
-  const [tab, setTab] = useState('submissions')
+  const [tab, setTab] = useState('responses')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -84,8 +84,18 @@ export default function Submissions() {
       ])
       const firstErr = subsRes.error || respRes.error || clientsRes.error || sectionsRes.error
       if (firstErr) throw firstErr
+      // Deduplicate responses by (client_id, section_id), keeping the latest record
+      const seenPairs = new Set()
+      const uniqueResponses = []
+      for (const r of respRes.data ?? []) {
+        const key = `${r.client_id}::${r.section_id}`
+        if (seenPairs.has(key)) continue
+        seenPairs.add(key)
+        uniqueResponses.push(r)
+      }
+
       setSubmissions(subsRes.data ?? [])
-      setResponses(respRes.data ?? [])
+      setResponses(uniqueResponses)
       setClients(clientsRes.data ?? [])
       setSections(sectionsRes.data ?? [])
     } catch (err) {
@@ -205,48 +215,48 @@ export default function Submissions() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006b5e]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
             Review Workspace
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0d2c26]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-body">
             Submissions &amp; Reviews
           </h1>
-          <p className="mt-1 text-sm text-[#71827c]">
+          <p className="mt-1 text-sm text-muted">
             Inspect client submissions, financial summaries, and audit-logged review notes.
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-[#dce8e3] bg-white p-1 shadow-[var(--shadow-card)] self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setTab('submissions')}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              tab === 'submissions' ? 'bg-[#0d2c26] text-white' : 'text-[#71827c] hover:text-[#0d2c26]'
-            }`}
-          >
-            Submission History ({submissions.length})
-          </button>
+        <div className="inline-flex rounded-lg border border-[#dce8e3] bg-surface p-1 shadow-[var(--shadow-card)] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setTab('responses')}
             className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              tab === 'responses' ? 'bg-[#0d2c26] text-white' : 'text-[#71827c] hover:text-[#0d2c26]'
+              tab === 'responses' ? 'bg-brand text-white' : 'text-muted hover:text-body'
             }`}
           >
             Current Responses ({responses.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('submissions')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              tab === 'submissions' ? 'bg-brand text-white' : 'text-muted hover:text-body'
+            }`}
+          >
+            Submission History ({submissions.length})
           </button>
         </div>
       </div>
 
       {/* Filter bar */}
-      <div className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[var(--shadow-card)]">
+      <div className="rounded-xl border border-[#dce8e3] bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="relative max-w-sm">
-          <Search className="h-4 w-4 text-[#71827c] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by client name or section..."
-            className="w-full rounded-lg border border-[#dce8e3] bg-[#f7faf9]/60 pl-9 pr-3 py-2 text-xs text-[#263a35] focus:border-[#006b5e] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#dce8e3] bg-workspace/60 pl-9 pr-3 py-2 text-xs text-body focus:border-[#006b5e] focus:bg-surface focus:outline-none"
           />
         </div>
       </div>
@@ -259,7 +269,7 @@ export default function Submissions() {
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-[#dce8e3] bg-white p-12 text-center text-sm text-[#71827c] shadow-[var(--shadow-card)]">
+        <div className="rounded-xl border border-[#dce8e3] bg-surface p-12 text-center text-sm text-muted shadow-[var(--shadow-card)]">
           Loading submission records...
         </div>
       ) : tab === 'submissions' ? (
@@ -270,9 +280,9 @@ export default function Submissions() {
             description="Submitted client sections will appear here."
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-warm-border bg-white shadow-[var(--shadow-card)]">
-            <table className="min-w-full divide-y divide-warm-border text-xs">
-              <thead className="bg-ivory text-left text-[11px] font-semibold uppercase tracking-wider text-slate-muted">
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">
+            <table className="min-w-full divide-y divide-border text-xs">
+              <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-6 py-3">Client</th>
                   <th className="px-6 py-3">Section</th>
@@ -281,34 +291,34 @@ export default function Submissions() {
                   <th className="px-6 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-warm-border">
+              <tbody className="divide-y divide-border">
                 {filteredSubmissions.map((sub) => {
                   const client = clientMap.get(sub.client_id)
                   const section = sectionMap.get(sub.section_id)
                   return (
-                    <tr key={sub.id} className="hover:bg-ivory/70 transition">
+                    <tr key={sub.id} className="hover:bg-workspace/70 transition">
                       <td className="px-6 py-3.5">
-                        <p className="font-semibold text-slate-body">
+                        <p className="font-semibold text-body">
                           {client?.full_name || 'Unknown Client'}
                         </p>
-                        <p className="text-[11px] text-slate-muted">{client?.email || sub.client_id}</p>
+                        <p className="text-[11px] text-muted">{client?.email || sub.client_id}</p>
                       </td>
-                      <td className="px-6 py-3.5 text-slate-body">
+                      <td className="px-6 py-3.5 text-body">
                         {section
                           ? `Section ${section.section_number}: ${section.title}`
                           : sub.section_id}
                       </td>
-                      <td className="px-6 py-3.5 font-mono text-slate-muted" title={sub.response_id}>
+                      <td className="px-6 py-3.5 font-mono text-muted" title={sub.response_id}>
                         {sub.response_id || '—'}
                       </td>
-                      <td className="px-6 py-3.5 text-slate-muted whitespace-nowrap">
+                      <td className="px-6 py-3.5 text-muted whitespace-nowrap">
                         {formatDateTime(sub.submitted_at)}
                       </td>
                       <td className="px-6 py-3.5 text-right">
                         <button
                           type="button"
                           onClick={() => openInspector(sub)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-warm-border px-2.5 py-1.5 text-[11px] font-semibold text-navy hover:bg-navy-soft transition cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold text-brand hover:bg-brand-soft transition cursor-pointer"
                         >
                           <Eye className="h-3 w-3" /> Review
                         </button>
@@ -327,9 +337,9 @@ export default function Submissions() {
           description="Draft and submitted responses will appear here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-md border border-border bg-surface">
           <table className="min-w-full divide-y divide-slate-200 text-xs">
-            <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2.5">Client</th>
                 <th className="px-4 py-2.5">Checklist Section</th>
@@ -344,10 +354,10 @@ export default function Submissions() {
                 const section = sectionMap.get(resp.section_id)
                 return (
                   <tr key={resp.id} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-2.5 font-semibold text-slate-900">
+                    <td className="px-4 py-2.5 font-semibold text-body">
                       {client?.full_name || shortId(resp.client_id)}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-700">
+                    <td className="px-4 py-2.5 text-body">
                       {section
                         ? `S${section.section_number}: ${section.title}`
                         : shortId(resp.section_id)}
@@ -355,7 +365,7 @@ export default function Submissions() {
                     <td className="px-4 py-2.5">
                       <StatusBadge status={resp.status} />
                     </td>
-                    <td className="px-4 py-2.5 text-slate-500">
+                    <td className="px-4 py-2.5 text-muted">
                       {formatDateTime(resp.saved_at)}
                     </td>
                     <td className="px-4 py-2.5 text-right">
@@ -368,7 +378,7 @@ export default function Submissions() {
                             response_id: resp.id,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"
+                        className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-brand hover:bg-brand-soft"
                       >
                         <Eye className="h-3 w-3" /> Review
                       </button>
@@ -384,15 +394,15 @@ export default function Submissions() {
       {/* Structured Review Modal */}
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-3xl rounded-md bg-white p-5 shadow-lg border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-start justify-between pb-3 border-b border-slate-100 gap-3">
+          <div className="w-full max-w-3xl rounded-md bg-surface p-5 shadow-lg border border-border max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-start justify-between pb-3 border-b border-border gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-body">
                   {selectedSection
                     ? `Section ${selectedSection.section_number}: ${selectedSection.title}`
                     : 'Submission Snapshot'}
                 </h2>
-                <p className="text-[11px] text-slate-500 font-mono">
+                <p className="text-[11px] text-muted font-mono">
                   response_id: {selected.response_id ?? selected.id}
                 </p>
               </div>
@@ -400,7 +410,7 @@ export default function Submissions() {
                 <button
                   type="button"
                   onClick={() => setShowRawJson((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-muted hover:bg-workspace"
                 >
                   {showRawJson ? (
                     <>
@@ -415,7 +425,7 @@ export default function Submissions() {
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="rounded p-1 text-slate-400 hover:bg-slate-100"
+                  className="rounded p-1 text-muted hover:bg-surface-alt"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -428,12 +438,12 @@ export default function Submissions() {
                 {summaryItems.map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-md border border-teal-200 bg-teal-50/60 px-3 py-2"
+                    className="rounded-md border border-brand/30 bg-brand-soft/60 px-3 py-2"
                   >
                     <p className="text-[10px] font-medium uppercase tracking-wide text-teal-800">
                       {item.label}
                     </p>
-                    <p className="text-sm font-bold text-slate-900 mt-0.5 tabular-nums">
+                    <p className="text-sm font-bold text-body mt-0.5 tabular-nums">
                       {item.value}
                     </p>
                   </div>
@@ -443,8 +453,8 @@ export default function Submissions() {
 
             {/* Section 12 Verbatim Disclosure */}
             {selectedSection?.section_number === 12 && (
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 whitespace-pre-line leading-relaxed">
-                <p className="font-semibold text-slate-900 mb-1.5">Important Disclosure</p>
+              <div className="rounded-md border border-border bg-workspace p-3.5 text-xs text-body whitespace-pre-line leading-relaxed">
+                <p className="font-semibold text-body mb-1.5">Important Disclosure</p>
                 {IMPORTANT_DISCLOSURE_TEXT}
               </div>
             )}
@@ -455,56 +465,114 @@ export default function Submissions() {
                 {JSON.stringify(selectedPayload, null, 2)}
               </pre>
             ) : Object.keys(selectedPayload).length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">No answers recorded.</p>
+              <p className="text-xs text-muted py-4 text-center">No answers recorded.</p>
             ) : (
-              <div className="overflow-x-auto rounded-md border border-slate-200">
-                <table className="min-w-full divide-y divide-slate-100 text-xs">
-                  <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    <tr>
-                      <th className="px-3 py-2 w-1/3">Field</th>
-                      <th className="px-3 py-2">Submitted Value</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {Object.entries(selectedPayload).map(([key, value]) => (
-                      <tr key={key} className="hover:bg-slate-50/70">
-                        <td className="px-3 py-2 font-medium text-slate-700">
-                          <span className="inline-flex items-center gap-1.5">
-                            {key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                            {isSensitiveKey(key) && (
-                              <Lock
-                                className="h-3 w-3 text-amber-600"
-                                title="Masked sensitive identifier"
-                              />
-                            )}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-slate-900 break-words">
-                          {formatDisplayValue(key, value)}
-                        </td>
+              <div className="space-y-4">
+                {Object.entries(selectedPayload).map(([key, value]) => {
+                  if (key === 'rows' && Array.isArray(value) && value.length > 0) {
+                    const hiddenCols = new Set(['id', 'is_fixed', 'isFixed', 'cell_type', 'cell_options', 'cell_placeholder', 'cellType', 'cellOptions', 'cellPlaceholder'])
+                    const cols = Array.from(
+                      new Set(
+                        value.flatMap((row) =>
+                          row && typeof row === 'object' ? Object.keys(row).filter((k) => !hiddenCols.has(k)) : []
+                        )
+                      )
+                    )
+                    return (
+                      <div key={key} className="overflow-x-auto rounded-md border border-border">
+                        <table className="min-w-full divide-y divide-border text-xs">
+                          <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+                            <tr>
+                              {cols.map((col) => (
+                                <th key={col} className="px-2.5 py-2 whitespace-nowrap">
+                                  {col.replace(/_/g, ' ')}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border">
+                            {value.map((row, idx) => (
+                              <tr key={row?.id || idx} className="hover:bg-workspace/70">
+                                {cols.map((col) => (
+                                  <td key={col} className="px-2.5 py-2 text-body whitespace-nowrap tabular-nums">
+                                    {formatDisplayValue(col, row?.[col])}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  }
+                  if (key === 'meta' && value && typeof value === 'object') {
+                    return (
+                      <div key={key} className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-md border border-border bg-workspace p-3 text-xs">
+                        {Object.entries(value).map(([mk, mv]) => (
+                          <div key={mk}>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                              {mk.replace(/_/g, ' ')}
+                            </p>
+                            <p className="mt-0.5 text-body font-medium">{mv || '—'}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  }
+                  return null
+                })}
+
+                <div className="overflow-x-auto rounded-md border border-border">
+                  <table className="min-w-full divide-y divide-border text-xs">
+                    <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      <tr>
+                        <th className="px-3 py-2 w-1/3">Field</th>
+                        <th className="px-3 py-2">Submitted Value</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {Object.entries(selectedPayload)
+                        .filter(([key]) => key !== 'rows' && key !== 'meta')
+                        .map(([key, value]) => (
+                          <tr key={key} className="hover:bg-workspace/70">
+                            <td className="px-3 py-2 font-medium text-body">
+                              <span className="inline-flex items-center gap-1.5">
+                                {key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                                {isSensitiveKey(key) && (
+                                  <Lock
+                                    className="h-3 w-3 text-amber-600"
+                                    title="Masked sensitive identifier"
+                                  />
+                                )}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-body break-words tabular-nums">
+                              {formatDisplayValue(key, value)}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
             {/* Previous Review Notes */}
-            <div className="border-t border-slate-100 pt-3.5 space-y-2">
-              <h3 className="text-xs font-semibold text-slate-800">Previous Review Notes</h3>
+            <div className="border-t border-border pt-3.5 space-y-2">
+              <h3 className="text-xs font-semibold text-body">Previous Review Notes</h3>
               {loadingHistory ? (
-                <p className="text-[11px] text-slate-400">Loading review history...</p>
+                <p className="text-[11px] text-muted">Loading review history...</p>
               ) : reviewHistory.length === 0 ? (
-                <p className="text-[11px] text-slate-400">No review notes recorded yet.</p>
+                <p className="text-[11px] text-muted">No review notes recorded yet.</p>
               ) : (
                 <div className="space-y-1.5">
                   {reviewHistory.map((log) => (
                     <div
                       key={log.id}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                      className="rounded-md border border-border bg-workspace px-3 py-2 text-xs"
                     >
-                      <p className="text-slate-800">{log.details?.note || '—'}</p>
-                      <p className="text-[10px] text-slate-400 mt-1">
+                      <p className="text-body">{log.details?.note || '—'}</p>
+                      <p className="text-[10px] text-muted mt-1">
                         By {shortId(log.actor_id)}… · {formatDateTime(log.created_at)}
                       </p>
                     </div>
@@ -514,8 +582,8 @@ export default function Submissions() {
             </div>
 
             {/* Add Review Note Form */}
-            <form onSubmit={handleLogReview} className="space-y-2.5 border-t border-slate-100 pt-3.5">
-              <label className="block text-[11px] font-semibold text-slate-700">
+            <form onSubmit={handleLogReview} className="space-y-2.5 border-t border-border pt-3.5">
+              <label className="block text-[11px] font-semibold text-body">
                 Record Admin Review Note (stored in activity_logs)
               </label>
               <textarea
@@ -524,10 +592,10 @@ export default function Submissions() {
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 placeholder="Enter review findings or follow-up notes..."
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-md border border-border-strong px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
               />
               {reviewSuccess && (
-                <div className="flex items-center gap-2 text-xs text-emerald-700">
+                <div className="flex items-center gap-2 text-xs text-success">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>{reviewSuccess}</span>
                 </div>
@@ -536,14 +604,14 @@ export default function Submissions() {
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-body hover:bg-workspace"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
                   disabled={submittingReview}
-                  className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
+                  className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-60"
                 >
                   {submittingReview ? 'Logging...' : 'Record Review'}
                 </button>

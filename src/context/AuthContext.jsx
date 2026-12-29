@@ -29,6 +29,28 @@ function writeDemoSession(account) {
 
 function buildStateForAccount(account) {
   if (!account) return { user: null, profile: null, clientProfile: null }
+  let clientProfile = null
+  if (account.role === 'client') {
+    let persisted = null
+    try {
+      const raw = window.localStorage.getItem('fintelyx_mock_db_v2')
+      if (raw) {
+        const db = JSON.parse(raw)
+        persisted = (db?.client_profiles || []).find((cp) => cp.user_id === account.id) || null
+      }
+    } catch {
+      persisted = null
+    }
+    clientProfile = persisted || {
+      id: 'client-claire-vance',
+      user_id: account.id,
+      full_name: account.full_name,
+      email: account.email,
+      phone: '+91 98000 01482',
+      status: 'pending',
+      completion: 0,
+    }
+  }
   return {
     user: { id: account.id, email: account.email },
     profile: {
@@ -36,18 +58,7 @@ function buildStateForAccount(account) {
       full_name: account.full_name,
       role: account.role,
     },
-    clientProfile:
-      account.role === 'client'
-        ? {
-            id: 'client-claire-vance',
-            user_id: account.id,
-            full_name: account.full_name,
-            email: account.email,
-            phone: '+91 98000 01482',
-            status: 'in_progress',
-            completion: 25,
-          }
-        : null,
+    clientProfile,
   }
 }
 

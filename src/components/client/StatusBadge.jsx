@@ -3,22 +3,22 @@ import { CheckCircle2, Clock3, CircleDashed, FileCheck } from 'lucide-react'
 const STATUS_MAP = {
   completed: {
     label: 'Complete',
-    className: 'bg-emerald-soft text-emerald-deep border-emerald-deep/20',
+    className: 'bg-success-soft text-success border-success/20',
     Icon: CheckCircle2,
   },
   in_progress: {
     label: 'In Progress',
-    className: 'bg-amber-soft text-amber-deep border-amber-deep/20',
+    className: 'bg-warning-soft text-warning border-warning/20',
     Icon: Clock3,
   },
   pending: {
     label: 'Pending',
-    className: 'bg-ivory text-slate-muted border-warm-border',
+    className: 'bg-workspace text-muted border-border',
     Icon: CircleDashed,
   },
   submitted: {
     label: 'Submitted',
-    className: 'bg-gold-soft text-gold-dark border-gold/30',
+    className: 'bg-brand-soft text-brand border-accent/30',
     Icon: FileCheck,
   },
 }

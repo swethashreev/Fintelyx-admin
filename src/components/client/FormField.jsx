@@ -1,12 +1,12 @@
 import { AlertCircle, Check } from 'lucide-react'
 
 const baseInputClasses =
-  'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-navy placeholder:text-slate-muted/70 transition-colors focus:outline-none focus:ring-2'
+  'w-full rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-brand placeholder:text-muted/70 transition-colors focus:outline-none focus:ring-2'
 
 function getBorderClasses(error) {
   return error
-    ? 'border-crimson-deep/60 focus:border-crimson-deep focus:ring-crimson-deep/15'
-    : 'border-warm-border-strong hover:border-navy/35 focus:border-gold focus:ring-gold/20'
+    ? 'border-danger/60 focus:border-danger focus:ring-danger/15'
+    : 'border-border-strong hover:border-brand/35 focus:border-accent focus:ring-accent/20'
 }
 
 export default function FormField({ field, value, error, onChange, disabled = false }) {
@@ -25,10 +25,10 @@ export default function FormField({ field, value, error, onChange, disabled = fa
           htmlFor={inputId}
           className={`flex items-start gap-3.5 rounded-xl border p-4 transition-colors cursor-pointer ${
             checked
-              ? 'border-gold/60 bg-gold-soft/50'
+              ? 'border-accent/60 bg-brand-soft/50'
               : error
-              ? 'border-crimson-deep/50 bg-crimson-soft/40'
-              : 'border-warm-border bg-ivory/40 hover:bg-ivory'
+              ? 'border-danger/50 bg-danger-soft/40'
+              : 'border-border bg-workspace/40 hover:bg-workspace'
           }`}
         >
           <span className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
@@ -44,20 +44,20 @@ export default function FormField({ field, value, error, onChange, disabled = fa
             <span
               className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${
                 checked
-                  ? 'border-navy bg-navy text-white'
-                  : 'border-warm-border-strong bg-white'
+                  ? 'border-brand bg-brand text-white'
+                  : 'border-border-strong bg-surface'
               }`}
             >
               {checked && <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />}
             </span>
           </span>
-          <span className="text-sm leading-relaxed text-slate-body">
+          <span className="text-sm leading-relaxed text-body">
             {field.label}
-            {field.required && <span className="ml-1 font-semibold text-gold-dark">*</span>}
+            {field.required && <span className="ml-1 font-semibold text-brand">*</span>}
           </span>
         </label>
         {error && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-crimson-deep" role="alert">
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-danger" role="alert">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {error}
           </p>
@@ -77,9 +77,9 @@ export default function FormField({ field, value, error, onChange, disabled = fa
     return (
       <div className="sm:col-span-2">
         <fieldset disabled={disabled}>
-          <legend className="mb-2.5 text-sm font-medium text-navy">
+          <legend className="mb-2.5 text-sm font-medium text-brand">
             {field.label}
-            {field.required && <span className="ml-1 text-gold-dark">*</span>}
+            {field.required && <span className="ml-1 text-brand">*</span>}
           </legend>
           <div className={`grid grid-cols-1 gap-2.5 ${colClass}`}>
             {field.options.map((opt) => {
@@ -89,8 +89,8 @@ export default function FormField({ field, value, error, onChange, disabled = fa
                   key={opt.value}
                   className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-gold bg-gold-soft/50'
-                      : 'border-warm-border bg-white hover:border-warm-border-strong hover:bg-ivory/50'
+                      ? 'border-accent bg-brand-soft/50'
+                      : 'border-border bg-surface hover:border-border-strong hover:bg-workspace/50'
                   }`}
                 >
                   <input
@@ -102,11 +102,11 @@ export default function FormField({ field, value, error, onChange, disabled = fa
                     className="h-4 w-4 shrink-0 accent-navy"
                   />
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-navy leading-snug">
+                    <span className="block text-sm font-medium text-brand leading-snug">
                       {opt.label}
                     </span>
                     {opt.hint && (
-                      <span className="mt-0.5 block text-xs text-slate-muted">{opt.hint}</span>
+                      <span className="mt-0.5 block text-xs text-muted">{opt.hint}</span>
                     )}
                   </span>
                 </label>
@@ -115,7 +115,7 @@ export default function FormField({ field, value, error, onChange, disabled = fa
           </div>
         </fieldset>
         {error && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-crimson-deep" role="alert">
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-danger" role="alert">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {error}
           </p>
@@ -126,9 +126,9 @@ export default function FormField({ field, value, error, onChange, disabled = fa
 
   return (
     <div className={isFullWidth ? 'sm:col-span-2' : ''}>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-navy">
+      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-brand">
         {field.label}
-        {field.required && <span className="ml-1 text-gold-dark">*</span>}
+        {field.required && <span className="ml-1 text-brand">*</span>}
       </label>
 
       {field.type === 'select' ? (
@@ -161,7 +161,7 @@ export default function FormField({ field, value, error, onChange, disabled = fa
       ) : field.type === 'currency' ? (
         <div className="relative">
           <span
-            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm font-medium text-slate-muted"
+            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm font-medium text-muted"
             aria-hidden="true"
           >
             ₹
@@ -195,7 +195,7 @@ export default function FormField({ field, value, error, onChange, disabled = fa
             className={`${baseInputClasses} ${getBorderClasses(error)} pr-8 tabular-nums`}
           />
           <span
-            className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-sm font-medium text-slate-muted"
+            className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-sm font-medium text-muted"
             aria-hidden="true"
           >
             %
@@ -219,10 +219,10 @@ export default function FormField({ field, value, error, onChange, disabled = fa
       )}
 
       {field.helper && !error && (
-        <p className="mt-1.5 text-xs text-slate-muted">{field.helper}</p>
+        <p className="mt-1.5 text-xs text-muted">{field.helper}</p>
       )}
       {error && (
-        <p className="mt-1.5 flex items-center gap-1.5 text-xs text-crimson-deep" role="alert">
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs text-danger" role="alert">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {error}
         </p>

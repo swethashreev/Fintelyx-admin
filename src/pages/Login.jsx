@@ -34,6 +34,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState(null)
   const [formSuccess, setFormSuccess] = useState(null)
+  const [showDemoCreds, setShowDemoCreds] = useState(false)
 
   if (!loading && user && canAccessPortal) {
     return <Navigate to="/dashboard" replace />
@@ -123,21 +124,21 @@ export default function Login() {
   const activeError = formError || authError
 
   return (
-    <div className="relative min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-white">
+    <div className="relative min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface">
       <Link
         to="/"
         title="Back to Home"
         aria-label="Back to Home"
-        className="fixed top-4 right-4 z-50 flex h-9 w-9 items-center justify-center rounded-full border border-warm-border bg-white/95 text-navy shadow-card transition-all duration-200 hover:border-gold hover:bg-gold-soft hover:text-gold-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="fixed top-4 right-4 z-50 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-white/95 text-brand shadow-card transition-all duration-200 hover:border-accent hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <Home className="h-4 w-4" aria-hidden="true" />
       </Link>
       {/* Left Brand Panel */}
-      <div className="relative overflow-hidden bg-[#0d2c26] text-white px-8 py-12 sm:px-12 lg:px-16 flex flex-col justify-between">
+      <div className="relative overflow-hidden bg-[#0d2b26] text-white px-8 py-12 sm:px-12 lg:px-16 flex flex-col justify-between">
         {/* Subtle decorative geometry */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full border border-gold/15"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full border border-accent/15"
         />
         <div
           aria-hidden="true"
@@ -171,13 +172,13 @@ export default function Login() {
 
         {/* Subtle footer note */}
         <div className="relative z-10 flex items-center gap-2 text-xs text-white/60">
-          <ShieldCheck className="h-4 w-4 text-gold-light shrink-0" />
+          <ShieldCheck className="h-4 w-4 text-accent-light shrink-0" />
           <span>Role-verified access for authorized Fintelyx administrators &amp; advisers</span>
         </div>
       </div>
 
       {/* Right Sign-in Panel */}
-      <div className="flex items-center justify-center px-6 py-12 sm:px-12 bg-ivory">
+      <div className="flex items-center justify-center px-6 py-12 sm:px-12 bg-workspace">
         <div className="w-full max-w-sm">
           {!isSupabaseConfigured ? (
             <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800 space-y-2 shadow-xs">
@@ -195,10 +196,10 @@ export default function Login() {
           ) : user && !loading && !canAccessPortal ? (
             <div className="space-y-4">
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                <h2 className="text-2xl font-semibold tracking-tight text-body">
                   Access Restricted
                 </h2>
-                <p className="mt-1.5 text-sm text-slate-500">
+                <p className="mt-1.5 text-sm text-muted">
                   This portal requires administrator privileges.
                 </p>
               </div>
@@ -218,7 +219,7 @@ export default function Login() {
               <button
                 type="button"
                 onClick={signOut}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-xs"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-medium text-body hover:bg-workspace transition shadow-xs"
               >
                 <LogOut className="h-4 w-4" />
                 Sign out
@@ -237,14 +238,14 @@ export default function Login() {
                     Back to sign in
                   </button>
                 )}
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-body">
                   {mode === 'signin'
                     ? 'Welcome Back'
                     : mode === 'signup'
                     ? 'Create Account'
                     : 'Reset Password'}
                 </h2>
-                <p className="mt-1.5 text-sm text-slate-500">
+                <p className="mt-1.5 text-sm text-muted">
                   {mode === 'signin'
                     ? 'Sign in to pick up right where you left off.'
                     : mode === 'signup'
@@ -271,7 +272,7 @@ export default function Login() {
                   <div>
                     <label
                       htmlFor="login-email"
-                      className="block text-xs font-medium text-slate-700 mb-1"
+                      className="block text-xs font-medium text-body mb-1"
                     >
                       Email Address
                     </label>
@@ -283,7 +284,7 @@ export default function Login() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@company.com"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                      className="w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-body placeholder:text-muted focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
                   </div>
 
@@ -291,7 +292,7 @@ export default function Login() {
                     <div className="flex items-center justify-between mb-1">
                       <label
                         htmlFor="login-password"
-                        className="block text-xs font-medium text-slate-700"
+                        className="block text-xs font-medium text-body"
                       >
                         Password
                       </label>
@@ -312,12 +313,12 @@ export default function Login() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                        className="w-full rounded-lg border border-border-strong bg-surface pl-3.5 pr-10 py-2.5 text-sm text-body placeholder:text-muted focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-body"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? (
@@ -332,7 +333,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={submitting || loading}
-                    className="w-full rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-light focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:opacity-60 transition shadow-sm"
+                    className="w-full rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-60 transition shadow-sm"
                   >
                     {submitting ? 'Signing in...' : 'Sign In'}
                   </button>
@@ -344,7 +345,7 @@ export default function Login() {
                   <div>
                     <label
                       htmlFor="signup-name"
-                      className="block text-xs font-medium text-slate-700 mb-1"
+                      className="block text-xs font-medium text-body mb-1"
                     >
                       Full Name
                     </label>
@@ -356,13 +357,13 @@ export default function Login() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Your full name"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                      className="w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-body placeholder:text-muted focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="signup-email"
-                      className="block text-xs font-medium text-slate-700 mb-1"
+                      className="block text-xs font-medium text-body mb-1"
                     >
                       Email Address
                     </label>
@@ -374,13 +375,13 @@ export default function Login() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@company.com"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                      className="w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-body placeholder:text-muted focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="signup-password"
-                      className="block text-xs font-medium text-slate-700 mb-1"
+                      className="block text-xs font-medium text-body mb-1"
                     >
                       Password
                     </label>
@@ -394,12 +395,12 @@ export default function Login() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="At least 6 characters"
-                        className="w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                        className="w-full rounded-lg border border-border-strong bg-surface pl-3.5 pr-10 py-2.5 text-sm text-body placeholder:text-muted focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-body"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? (
@@ -413,7 +414,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-light focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:opacity-60 transition shadow-sm"
+                    className="w-full rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-60 transition shadow-sm"
                   >
                     {submitting ? 'Creating account...' : 'Create Account'}
                   </button>
@@ -425,7 +426,7 @@ export default function Login() {
                   <div>
                     <label
                       htmlFor="forgot-email"
-                      className="block text-xs font-medium text-slate-700 mb-1"
+                      className="block text-xs font-medium text-body mb-1"
                     >
                       Email Address
                     </label>
@@ -437,13 +438,13 @@ export default function Login() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@company.com"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                      className="w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-body placeholder:text-muted focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-light focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:opacity-60 transition shadow-sm"
+                    className="w-full rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-60 transition shadow-sm"
                   >
                     {submitting ? 'Sending link...' : 'Send Reset Link'}
                   </button>
@@ -451,33 +452,45 @@ export default function Login() {
               )}
 
               {mode === 'signin' && (
-                <div className="rounded-xl border border-[#dce8e3] bg-[#e5f1ed]/60 p-4 text-xs text-[#263a35] space-y-2.5">
-                  <p className="font-semibold text-[#0d2c26]">Demo Credentials</p>
-                  <div className="space-y-1">
-                    <p>
-                      Email:{' '}
-                      <code className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#0d2c26]">
-                        admin@fintelyx.demo
-                      </code>
-                    </p>
-                    <p>
-                      Password:{' '}
-                      <code className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#0d2c26]">
-                        AdminDemo@2026
-                      </code>
-                    </p>
-                  </div>
+                <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      setEmail('admin@fintelyx.demo')
-                      setPassword('AdminDemo@2026')
-                      setFormError(null)
-                    }}
-                    className="w-full rounded-lg border border-[#dce8e3] bg-white px-3 py-1.5 font-semibold text-[#0d2c26] hover:border-[#006b5e] hover:bg-[#f7faf9] transition cursor-pointer"
+                    onClick={() => setShowDemoCreds((v) => !v)}
+                    aria-expanded={showDemoCreds}
+                    className="w-full text-center text-xs font-medium text-muted hover:text-brand transition cursor-pointer"
                   >
-                    Use Demo Credentials
+                    {showDemoCreds ? 'Hide demo credentials' : 'Show demo credentials'}
                   </button>
+                  {showDemoCreds && (
+                    <div className="mt-2.5 rounded-md border border-border bg-brand-soft/60 p-4 text-xs text-body space-y-2.5">
+                      <p className="font-semibold text-body">Demo Credentials</p>
+                      <div className="space-y-1">
+                        <p>
+                          Email:{' '}
+                          <code className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-mono text-body">
+                            admin@fintelyx.demo
+                          </code>
+                        </p>
+                        <p>
+                          Password:{' '}
+                          <code className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-mono text-body">
+                            AdminDemo@2026
+                          </code>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('admin@fintelyx.demo')
+                          setPassword('AdminDemo@2026')
+                          setFormError(null)
+                        }}
+                        className="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-semibold text-body hover:border-brand hover:bg-workspace transition cursor-pointer"
+                      >
+                        Use Demo Credentials
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

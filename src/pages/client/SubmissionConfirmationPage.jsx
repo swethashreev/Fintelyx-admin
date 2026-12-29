@@ -27,13 +27,13 @@ export default function SubmissionConfirmationPage() {
         pageSubtitle="No completed submission found for this demo session"
       >
         <Card className="mx-auto max-w-lg py-10 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ivory text-gold-dark border border-warm-border">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-workspace text-brand border border-border">
             <ClipboardList className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="mt-4 font-serif text-2xl font-semibold text-navy">
+          <h2 className="mt-4 font-sans text-2xl font-semibold text-brand">
             Not submitted yet
           </h2>
-          <p className="mt-2 text-sm text-slate-muted">
+          <p className="mt-2 text-sm text-muted">
             Complete all 12 sections of your questionnaire and submit from the Review & Submit
             screen to generate a confirmation receipt.
           </p>
@@ -55,64 +55,64 @@ export default function SubmissionConfirmationPage() {
     >
       <div className="mx-auto max-w-2xl">
         <Card padding="p-8 sm:p-10" className="text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-deep/20 bg-emerald-soft text-emerald-deep">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-success/20 bg-success-soft text-success">
             <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
 
           <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#006b5e]">
             Submission Complete
           </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#0d2c26]">
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-body">
             Thank you, {submission.clientName.split(' ')[0]}
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#71827c]">
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
             Your sample Fintelyx financial planning questionnaire has been successfully submitted
             within this prototype environment. No live advisory record was transmitted.
           </p>
 
           {/* Receipt Summary Box */}
-          <dl className="mt-8 grid grid-cols-1 gap-4 rounded-xl border border-[#dce8e3] bg-[#f7faf9] p-5 text-left sm:grid-cols-2">
+          <dl className="mt-8 grid grid-cols-1 gap-4 rounded-xl border border-[#dce8e3] bg-workspace p-5 text-left sm:grid-cols-2">
             <div>
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-muted">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">
                 Reference ID
               </dt>
-              <dd className="mt-1 font-mono text-sm font-semibold text-navy tabular-nums">
+              <dd className="mt-1 font-mono text-sm font-semibold text-brand tabular-nums">
                 {submission.referenceId}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-muted">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">
                 Submitted On
               </dt>
-              <dd className="mt-1 text-sm font-medium text-navy tabular-nums">
+              <dd className="mt-1 text-sm font-medium text-brand tabular-nums">
                 {formatRelativeDate(submission.submittedAt)}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-muted">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">
                 Client Email
               </dt>
-              <dd className="mt-1 truncate text-sm font-medium text-navy">
+              <dd className="mt-1 truncate text-sm font-medium text-brand">
                 {submission.clientEmail}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-muted">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">
                 Sections Submitted
               </dt>
-              <dd className="mt-1 text-sm font-medium text-navy tabular-nums">
+              <dd className="mt-1 text-sm font-medium text-brand tabular-nums">
                 {progressSummary.completedCount} / {submission.totalSections} Complete
               </dd>
             </div>
           </dl>
 
           {/* Next Steps */}
-          <div className="mt-7 rounded-2xl border border-gold/25 bg-gold-soft/45 p-5 text-left">
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold-dark">
+          <div className="mt-7 rounded-2xl border border-accent/25 bg-brand-soft/45 p-5 text-left">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand">
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
               What happens next (In Production)
             </p>
-            <ol className="mt-3 space-y-2 text-xs leading-relaxed text-slate-body">
+            <ol className="mt-3 space-y-2 text-xs leading-relaxed text-body">
               <li>1. Your advisor reviews the submitted 12-section intake in the Admin Portal.</li>
               <li>2. Fintelyx verifies template fields and prepares preliminary planning insights.</li>
               <li>3. You receive a calendar link for your discovery review conversation.</li>
@@ -134,7 +134,7 @@ export default function SubmissionConfirmationPage() {
           <button
             type="button"
             onClick={() => setReopenModalOpen(true)}
-            className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-muted transition-colors hover:text-navy cursor-pointer"
+            className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-brand cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Reopen questionnaire for further demo edits

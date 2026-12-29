@@ -71,24 +71,28 @@ export default function Layout() {
     .toUpperCase()
 
   const sidebarContent = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-teal-sidebar text-white/80 select-none border-r border-white/8">
+    <div className="flex h-full flex-col bg-sidebar text-white/80 select-none border-r border-white/8">
       {/* Brand */}
-      <div className="flex h-14 items-center justify-between px-4 border-b border-white/10">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-7 w-7 rounded-md bg-gold/15 border border-gold/40 flex items-center justify-center text-gold-light shrink-0">
-            <Landmark className="h-3.5 w-3.5" />
-          </div>
-          {(!collapsed || isMobile) && (
+      <div
+        className={`flex h-14 items-center px-4 border-b border-white/10 ${
+          collapsed && !isMobile ? 'justify-center px-0' : 'justify-between'
+        }`}
+      >
+        {(!collapsed || isMobile) && (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-7 w-7 rounded-md bg-accent/15 border border-accent/40 flex items-center justify-center text-accent-light shrink-0">
+              <Landmark className="h-3.5 w-3.5" />
+            </div>
             <div className="min-w-0">
-              <p className="font-serif text-[15px] font-semibold text-white tracking-tight leading-none">
+              <p className="font-sans text-[15px] font-semibold text-white tracking-tight leading-none">
                 Fintelyx
               </p>
-              <p className="text-[9px] font-semibold text-gold-light/90 uppercase tracking-[0.2em] mt-1">
+              <p className="text-[9px] font-semibold text-accent-light/90 uppercase tracking-[0.2em] mt-1">
                 Admin Operations
               </p>
             </div>
-          )}
-        </div>
+          </div>
+        )}
         {isMobile ? (
           <button
             type="button"
@@ -116,7 +120,7 @@ export default function Layout() {
       </div>
 
       {/* Nav links */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 subtle-scroll">
+      <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-1 subtle-scroll">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -126,7 +130,7 @@ export default function Layout() {
             className={({ isActive }) =>
               `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition ${
                 isActive
-                  ? 'bg-navy-light text-white border-l-2 border-gold'
+                  ? 'bg-brand-dark text-white border-l-2 border-accent'
                   : 'text-white/70 hover:bg-white/8 hover:text-white border-l-2 border-transparent'
               } ${collapsed && !isMobile ? 'justify-center px-0' : ''}`
             }
@@ -155,7 +159,7 @@ export default function Layout() {
   )
 
   return (
-    <div className="min-h-screen bg-ivory flex">
+    <div className="min-h-screen bg-workspace flex">
       {/* Desktop sidebar */}
       <aside
         className={`hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col transition-all duration-200 z-30 ${
@@ -185,25 +189,25 @@ export default function Layout() {
         }`}
       >
         {/* Compact Topbar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-warm-border bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-md p-1.5 text-slate-muted hover:bg-ivory hover:text-navy"
+              className="lg:hidden rounded-md p-1.5 text-muted hover:bg-workspace hover:text-brand"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             <form onSubmit={handleGlobalSearchSubmit} className="relative w-full max-w-sm hidden sm:block">
-              <Search className="h-3.5 w-3.5 text-slate-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Search clients, advisers, sections..."
-                className="w-full rounded-lg border border-warm-border bg-ivory/60 pl-8 pr-3 py-1.5 text-xs text-navy placeholder:text-slate-muted/80 focus:border-gold focus:bg-white focus:outline-none focus:ring-2 focus:ring-gold/15"
+                className="w-full rounded-lg border border-border bg-workspace/60 pl-8 pr-3 py-1.5 text-xs text-brand placeholder:text-muted/80 focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/15"
               />
             </form>
           </div>
@@ -212,40 +216,40 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => navigate('/activity')}
-              className="relative rounded-lg p-1.5 text-slate-muted hover:bg-ivory hover:text-navy transition"
+              className="relative rounded-lg p-1.5 text-muted hover:bg-workspace hover:text-brand transition"
               title="Activity notifications"
               aria-label="Activity notifications"
             >
               <Bell className="h-4 w-4" />
             </button>
 
-            <div className="h-6 w-px bg-warm-border" />
+            <div className="h-6 w-px bg-border" />
 
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-lg py-1 px-1.5 hover:bg-ivory transition"
+                className="flex items-center gap-2 rounded-lg py-1 px-1.5 hover:bg-workspace transition"
               >
-                <div className="h-7 w-7 rounded-lg bg-navy text-gold-light text-[11px] font-semibold flex items-center justify-center">
+                <div className="h-7 w-7 rounded-lg bg-brand text-accent-light text-[11px] font-semibold flex items-center justify-center">
                   {initials}
                 </div>
                 <div className="hidden md:block text-left leading-tight">
-                  <p className="text-xs font-semibold text-slate-800 max-w-[140px] truncate">
+                  <p className="text-xs font-semibold text-body max-w-[140px] truncate">
                     {displayName}
                   </p>
-                  <p className="text-[10px] text-slate-500 capitalize">
+                  <p className="text-[10px] text-muted capitalize">
                     {profile?.role || 'admin'}
                   </p>
                 </div>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400 hidden md:block" />
+                <ChevronDown className="h-3.5 w-3.5 text-muted hidden md:block" />
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-1.5 w-48 rounded-md border border-slate-200 bg-white shadow-md py-1 z-40">
-                  <div className="px-3 py-2 border-b border-slate-100">
-                    <p className="text-xs font-semibold text-slate-800 truncate">{displayName}</p>
-                    <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+                <div className="absolute right-0 mt-1.5 w-48 rounded-md border border-border bg-surface shadow-md py-1 z-40">
+                  <div className="px-3 py-2 border-b border-border">
+                    <p className="text-xs font-semibold text-body truncate">{displayName}</p>
+                    <p className="text-[11px] text-muted truncate">{user?.email}</p>
                   </div>
                   <button
                     type="button"
@@ -253,9 +257,9 @@ export default function Layout() {
                       setMenuOpen(false)
                       navigate('/settings')
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-xs text-body hover:bg-workspace"
                   >
-                    <Settings className="h-3.5 w-3.5 text-slate-400" />
+                    <Settings className="h-3.5 w-3.5 text-muted" />
                     Account Settings
                   </button>
                   <button

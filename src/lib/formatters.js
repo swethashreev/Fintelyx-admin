@@ -38,13 +38,13 @@ export function statusBadgeClasses(status) {
     case 'draft':
       return 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20'
     case 'pending':
-      return 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/20'
+      return 'bg-surface-alt text-body ring-1 ring-slate-500/20'
     case 'admin':
       return 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20'
     case 'adviser':
       return 'bg-sky-50 text-sky-700 ring-1 ring-sky-600/20'
     default:
-      return 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
+      return 'bg-surface-alt text-muted ring-1 ring-slate-500/20'
   }
 }
 

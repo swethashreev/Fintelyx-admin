@@ -5,13 +5,13 @@ import Button from '../../components/client/Button'
 
 export default function NotFoundPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-ivory px-4 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-workspace px-4 text-center">
       <BrandLogo variant="dark" />
-      <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-dark">
+      <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">
         Error 404
       </p>
-      <h1 className="mt-2 font-serif text-4xl font-semibold text-navy">Page not found</h1>
-      <p className="mt-3 max-w-md text-sm text-slate-muted">
+      <h1 className="mt-2 font-sans text-4xl font-semibold text-brand">Page not found</h1>
+      <p className="mt-3 max-w-md text-sm text-muted">
         The client portal route you requested does not exist. Return to the dashboard or sign in
         screen to continue.
       </p>

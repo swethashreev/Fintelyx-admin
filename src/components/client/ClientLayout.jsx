@@ -50,7 +50,7 @@ function SidebarContent({ onNavigate }) {
     .toUpperCase()
 
   return (
-    <div className="flex h-full flex-col bg-[#0d2c26] text-white/85 select-none border-r border-white/8">
+    <div className="flex h-full flex-col bg-[#0d2b26] text-white/85 select-none border-r border-white/8">
       <div className="flex h-14 items-center border-b border-white/10 px-4">
         <BrandLogo variant="light" />
       </div>
@@ -93,24 +93,6 @@ function SidebarContent({ onNavigate }) {
             <span>Submission Receipt</span>
           </NavLink>
         )}
-
-        <div className="mt-6 rounded-lg border border-white/10 bg-white/5 p-3.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-white/70">Checklist Progress</span>
-            <span className="font-semibold text-[#a6d8cc] tabular-nums">
-              {progressSummary.percentage}%
-            </span>
-          </div>
-          <ProgressBar
-            value={progressSummary.percentage}
-            height="h-1.5"
-            className="mt-2 bg-white/12"
-            label="Overall checklist completion"
-          />
-          <p className="mt-2 text-[11px] text-white/55">
-            {progressSummary.completedCount} of {progressSummary.totalSections} sections complete
-          </p>
-        </div>
       </nav>
 
       <div className="border-t border-white/10 p-3">
@@ -145,7 +127,7 @@ export default function ClientLayout({ children, pageTitle, pageSubtitle, header
   const { submission } = useClientPortal()
 
   return (
-    <div className="min-h-screen bg-[#f7faf9] lg:flex">
+    <div className="min-h-screen bg-workspace lg:flex">
       {/* Desktop persistent sidebar (matches Admin width) */}
       <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-60 lg:shrink-0">
         <SidebarContent />
@@ -155,7 +137,7 @@ export default function ClientLayout({ children, pageTitle, pageSubtitle, header
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-navy/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-brand/50 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 h-full w-72 max-w-[85vw] shadow-modal">
@@ -175,13 +157,13 @@ export default function ClientLayout({ children, pageTitle, pageSubtitle, header
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 border-b border-warm-border bg-white/95 backdrop-blur-sm">
+        <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-sm">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-warm-border text-navy hover:bg-ivory lg:hidden cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-brand hover:bg-workspace lg:hidden cursor-pointer"
                 aria-label="Open navigation menu"
               >
                 <Menu className="h-5 w-5" />
@@ -191,21 +173,17 @@ export default function ClientLayout({ children, pageTitle, pageSubtitle, header
               </div>
               <div className="hidden min-w-0 lg:block">
                 {pageTitle && (
-                  <h1 className="truncate font-serif text-xl font-semibold text-navy">
+                  <h1 className="truncate font-sans text-xl font-semibold text-brand">
                     {pageTitle}
                   </h1>
                 )}
                 {pageSubtitle && (
-                  <p className="truncate text-xs text-slate-muted">{pageSubtitle}</p>
+                  <p className="truncate text-xs text-muted">{pageSubtitle}</p>
                 )}
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="hidden items-center gap-1.5 rounded-full border border-warm-border bg-ivory px-3 py-1 text-[11px] font-medium text-slate-body sm:inline-flex">
-                <Shield className="h-3.5 w-3.5 text-gold-dark" aria-hidden="true" />
-                {submission ? 'Demo Submitted' : 'Local Prototype Mode'}
-              </span>
               {headerAction}
             </div>
           </div>
@@ -213,12 +191,12 @@ export default function ClientLayout({ children, pageTitle, pageSubtitle, header
 
         {/* Mobile page header */}
         {(pageTitle || pageSubtitle) && (
-          <div className="border-b border-warm-border/70 bg-white/60 px-4 py-4 sm:px-6 lg:hidden">
+          <div className="border-b border-border/70 bg-white/60 px-4 py-4 sm:px-6 lg:hidden">
             {pageTitle && (
-              <h1 className="font-serif text-xl font-semibold text-navy">{pageTitle}</h1>
+              <h1 className="font-sans text-xl font-semibold text-brand">{pageTitle}</h1>
             )}
             {pageSubtitle && (
-              <p className="mt-0.5 text-xs text-slate-muted">{pageSubtitle}</p>
+              <p className="mt-0.5 text-xs text-muted">{pageSubtitle}</p>
             )}
           </div>
         )}
@@ -229,8 +207,8 @@ export default function ClientLayout({ children, pageTitle, pageSubtitle, header
         </main>
 
         {/* Subtle footer */}
-        <footer className="border-t border-warm-border/80 bg-ivory/80">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-4 text-xs text-slate-muted sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <footer className="border-t border-border/80 bg-workspace/80">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-4 text-xs text-muted sm:flex-row sm:items-center sm:px-6 lg:px-8">
             <p>
               Fintelyx Client Portal · Prototype environment using fictional sample data only.
             </p>

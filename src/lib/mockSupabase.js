@@ -3,7 +3,7 @@
 
 import { CHECKLIST_SECTIONS } from '../data/checklistSections'
 
-const STORE_KEY = 'fintelyx_mock_db_v1'
+const STORE_KEY = 'fintelyx_mock_db_v2'
 
 export const DEMO_ACCOUNTS = [
   {
@@ -30,13 +30,22 @@ function buildInitialDb() {
   const now = new Date()
   const hoursAgo = (h) => new Date(now.getTime() - h * 3600 * 1000).toISOString()
 
-  const profiles = DEMO_ACCOUNTS.map((a) => ({
-    id: a.id,
-    full_name: a.full_name,
-    role: a.role,
-    created_at: hoursAgo(720),
-    updated_at: hoursAgo(48),
-  }))
+  const profiles = [
+    ...DEMO_ACCOUNTS.map((a) => ({
+      id: a.id,
+      full_name: a.full_name,
+      role: a.role,
+      created_at: hoursAgo(720),
+      updated_at: hoursAgo(48),
+    })),
+    {
+      id: '00000000-0000-0000-0000-000000000002',
+      full_name: 'Rohan Kulkarni',
+      role: 'adviser',
+      created_at: hoursAgo(720),
+      updated_at: hoursAgo(48),
+    },
+  ]
 
   const client_profiles = [
     {
@@ -46,7 +55,7 @@ function buildInitialDb() {
       email: 'claire.vance@fintelyx.demo',
       phone: '+91 98000 01482',
       status: 'in_progress',
-      completion: 25,
+      completion: 0,
       created_by: '00000000-0000-0000-0000-000000000002',
       created_at: hoursAgo(240),
       updated_at: hoursAgo(6),
@@ -251,6 +260,8 @@ function buildInitialDb() {
     client_financial_responses,
     submission_records,
     activity_logs,
+    client_checklist_configs: [],
+    global_checklist_configs: [],
   }
 }
 
@@ -260,6 +271,49 @@ function loadDb() {
     if (raw) {
       const parsed = JSON.parse(raw)
       if (parsed && Array.isArray(parsed.profiles) && Array.isArray(parsed.client_profiles)) {
+        if (!Array.isArray(parsed.client_checklist_configs)) {
+          parsed.client_checklist_configs = []
+        }
+        if (!Array.isArray(parsed.global_checklist_configs)) {
+          parsed.global_checklist_configs = []
+        }
+        if (Array.isArray(parsed.activity_logs)) {
+          const orphanIdx = parsed.activity_logs.findIndex(
+            (log) =>
+              log &&
+              log.id === 'log-1798542344907-4734d9' &&
+              log.action === 'client_created' &&
+              log.client_id === 'client-1798542344907-rdikd1'
+          )
+          let backfilled = false
+          if (orphanIdx >= 0) {
+            parsed.activity_logs = parsed.activity_logs.filter((_, i) => i !== orphanIdx)
+            backfilled = true
+          }
+          const clientById = new Map(parsed.client_profiles.map((cp) => [cp.id, cp]))
+          parsed.activity_logs = parsed.activity_logs.map((log) => {
+            if (!log || !log.client_id) return log
+            const cp = clientById.get(log.client_id)
+            if (!cp) return log
+            const existingDetails =
+              log.details && typeof log.details === 'object' ? log.details : {}
+            const needsName = !existingDetails.client_name && Boolean(cp.full_name)
+            const needsEmail = !existingDetails.client_email && Boolean(cp.email)
+            if (!needsName && !needsEmail) return log
+            backfilled = true
+            return {
+              ...log,
+              details: {
+                ...existingDetails,
+                ...(needsName ? { client_name: cp.full_name } : {}),
+                ...(needsEmail ? { client_email: cp.email } : {}),
+              },
+            }
+          })
+          if (backfilled) {
+            saveDb(parsed)
+          }
+        }
         return parsed
       }
     }
@@ -361,12 +415,23 @@ function createQueryBuilder(tableName) {
       const nextTable = [...table]
       const result = []
 
+      const pendingSideEffects = []
+
       for (const item of items) {
         const idx = nextTable.findIndex((row) =>
           conflictCols.every((col) => row[col] !== undefined && row[col] === item[col])
         )
         if (idx >= 0) {
           const prev = nextTable[idx]
+          // Prevent stale draft data from overwriting an already submitted response
+          if (
+            tableName === 'client_financial_responses' &&
+            prev.status === 'submitted' &&
+            item.status === 'draft'
+          ) {
+            result.push(prev)
+            continue
+          }
           const merged = {
             ...prev,
             ...item,
@@ -381,7 +446,7 @@ function createQueryBuilder(tableName) {
           result.push(merged)
 
           if (tableName === 'client_financial_responses' && item.status === 'submitted' && prev.status !== 'submitted') {
-            recordSubmissionSideEffects(db, merged, nowIso)
+            pendingSideEffects.push(merged)
           }
         } else {
           const created = {
@@ -395,18 +460,94 @@ function createQueryBuilder(tableName) {
           result.push(created)
 
           if (tableName === 'client_financial_responses' && created.status === 'submitted') {
-            recordSubmissionSideEffects(db, created, nowIso)
+            pendingSideEffects.push(created)
           }
         }
       }
 
       db[tableName] = nextTable
+      for (const row of pendingSideEffects) {
+        recordSubmissionSideEffects(db, row, nowIso)
+      }
+      if (tableName === 'client_financial_responses') {
+        const affectedClientIds = new Set(result.map((r) => r.client_id).filter(Boolean))
+        const totalSections = (db.financial_checklist_sections || []).filter((s) => s.is_published).length
+        for (const cid of affectedClientIds) {
+          const clientRows = (db.client_financial_responses || []).filter((r) => r.client_id === cid)
+          const submittedIds = new Set(
+            clientRows.filter((r) => r.status === 'submitted').map((r) => r.section_id)
+          )
+          const completedIds = new Set(
+            clientRows
+              .filter((r) => r.status === 'submitted' || r.is_complete === true)
+              .map((r) => r.section_id)
+          )
+          const completion = totalSections === 0 ? 0 : Math.round((completedIds.size / totalSections) * 100)
+          const nextStatus =
+            totalSections > 0 && submittedIds.size === totalSections
+              ? 'complete'
+              : clientRows.length > 0
+                ? 'in_progress'
+                : 'pending'
+          db.client_profiles = (db.client_profiles || []).map((cp) =>
+            cp.id === cid
+              ? { ...cp, completion, status: nextStatus, last_activity_at: nowIso, updated_at: nowIso }
+              : cp
+          )
+        }
+      }
       saveDb(db)
       return { data: result, error: null }
     }
 
     if (state.op === 'delete') {
+      const removedRows = table.filter((row) => state.filters.every((fn) => fn(row)))
       db[tableName] = table.filter((row) => !state.filters.every((fn) => fn(row)))
+      if (tableName === 'client_profiles' && removedRows.length > 0) {
+        const removedIds = new Set(removedRows.map((r) => r.id).filter(Boolean))
+        if (removedIds.size > 0 && Array.isArray(db.adviser_client_assignments)) {
+          db.adviser_client_assignments = db.adviser_client_assignments.filter(
+            (a) => !removedIds.has(a.client_id)
+          )
+        }
+      }
+      if (tableName === 'profiles' && removedRows.length > 0) {
+        const removedAdviserIds = new Set(
+          removedRows.filter((r) => r.role === 'adviser' && r.id).map((r) => r.id)
+        )
+        if (removedAdviserIds.size > 0 && Array.isArray(db.adviser_client_assignments)) {
+          db.adviser_client_assignments = db.adviser_client_assignments.filter(
+            (a) => !removedAdviserIds.has(a.adviser_id)
+          )
+        }
+      }
+      if (tableName === 'client_financial_responses' && removedRows.length > 0) {
+        const affectedClientIds = new Set(removedRows.map((r) => r.client_id).filter(Boolean))
+        const totalSections = (db.financial_checklist_sections || []).filter((s) => s.is_published).length
+        for (const cid of affectedClientIds) {
+          const clientRows = (db.client_financial_responses || []).filter((r) => r.client_id === cid)
+          const submittedIds = new Set(
+            clientRows.filter((r) => r.status === 'submitted').map((r) => r.section_id)
+          )
+          const completedIds = new Set(
+            clientRows
+              .filter((r) => r.status === 'submitted' || r.is_complete === true)
+              .map((r) => r.section_id)
+          )
+          const completion = totalSections === 0 ? 0 : Math.round((completedIds.size / totalSections) * 100)
+          const nextStatus =
+            totalSections > 0 && submittedIds.size === totalSections
+              ? 'complete'
+              : clientRows.length > 0
+                ? 'in_progress'
+                : 'pending'
+          db.client_profiles = (db.client_profiles || []).map((cp) =>
+            cp.id === cid
+              ? { ...cp, completion, status: nextStatus, last_activity_at: nowIso, updated_at: nowIso }
+              : cp
+          )
+        }
+      }
       saveDb(db)
       return { data: [], error: null }
     }
@@ -475,6 +616,7 @@ function createQueryBuilder(tableName) {
 }
 
 function recordSubmissionSideEffects(db, responseRow, nowIso) {
+  const clientRecord = (db.client_profiles || []).find((cp) => cp.id === responseRow.client_id)
   db.submission_records = [
     ...(db.submission_records || []),
     {
@@ -493,7 +635,11 @@ function recordSubmissionSideEffects(db, responseRow, nowIso) {
       actor_id: '00000000-0000-0000-0000-000000000003',
       client_id: responseRow.client_id,
       action: 'section_submitted',
-      details: { section_id: responseRow.section_id },
+      details: {
+        section_id: responseRow.section_id,
+        ...(clientRecord?.full_name ? { client_name: clientRecord.full_name } : {}),
+        ...(clientRecord?.email ? { client_email: clientRecord.email } : {}),
+      },
       created_at: nowIso,
     },
     ...(db.activity_logs || []),
@@ -554,16 +700,22 @@ export const mockSupabase = {
           actor_id: args.p_adviser_id || '00000000-0000-0000-0000-000000000001',
           client_id: savedId,
           action: 'client_created',
-          details: {},
+          details: {
+            client_name: String(args.p_full_name || '').trim(),
+            client_email: String(args.p_email || '').trim().toLowerCase(),
+          },
           created_at: nowIso,
         })
       } else {
+        const existingClient = db.client_profiles.find((c) => c.id === savedId)
+        const updatedName = String(args.p_full_name || existingClient?.full_name || '').trim()
+        const updatedEmail = String(args.p_email || existingClient?.email || '').trim().toLowerCase()
         db.client_profiles = db.client_profiles.map((c) =>
           c.id === savedId
             ? {
                 ...c,
-                full_name: String(args.p_full_name || c.full_name).trim(),
-                email: String(args.p_email || c.email).trim().toLowerCase(),
+                full_name: updatedName,
+                email: updatedEmail,
                 phone: String(args.p_phone ?? c.phone).trim(),
                 updated_at: nowIso,
               }
@@ -574,7 +726,10 @@ export const mockSupabase = {
           actor_id: args.p_adviser_id || '00000000-0000-0000-0000-000000000001',
           client_id: savedId,
           action: 'client_profile_updated',
-          details: {},
+          details: {
+            client_name: updatedName,
+            client_email: updatedEmail,
+          },
           created_at: nowIso,
         })
       }

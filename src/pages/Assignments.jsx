@@ -3,6 +3,7 @@ import { Link2, Plus, Trash2, AlertCircle, Search } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { formatDateTime } from '../lib/formatters'
 import EmptyState from '../components/EmptyState'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 export default function Assignments() {
   const [assignments, setAssignments] = useState([])
@@ -14,6 +15,9 @@ export default function Assignments() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
+  const [pendingRemoval, setPendingRemoval] = useState(null)
+  const [removing, setRemoving] = useState(false)
+  const [removeError, setRemoveError] = useState(null)
 
   const loadData = async () => {
     setLoading(true)
@@ -94,32 +98,39 @@ export default function Assignments() {
     }
   }
 
-  const handleRemove = async (assignment) => {
-    const confirmed = window.confirm('Remove this adviser–client assignment?')
-    if (!confirmed) return
-    setError(null)
+  const handleRemove = (assignment) => {
+    setRemoveError(null)
+    setPendingRemoval(assignment)
+  }
+
+  const confirmRemove = async () => {
+    if (!pendingRemoval || removing) return
+    setRemoving(true)
+    setRemoveError(null)
     const { error: delErr } = await supabase
       .from('adviser_client_assignments')
       .delete()
-      .eq('adviser_id', assignment.adviser_id)
-      .eq('client_id', assignment.client_id)
+      .eq('adviser_id', pendingRemoval.adviser_id)
+      .eq('client_id', pendingRemoval.client_id)
+    setRemoving(false)
     if (delErr) {
-      setError(delErr.message)
+      setRemoveError(delErr.message || 'Could not remove assignment.')
       return
     }
+    setPendingRemoval(null)
     await loadData()
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006b5e]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
           Ownership Mapping
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0d2c26]">
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-body">
           Adviser–Client Assignments
         </h1>
-        <p className="mt-1 text-sm text-[#71827c]">
+        <p className="mt-1 text-sm text-muted">
           Link clients to their primary adviser or administrator for onboarding oversight.
         </p>
       </div>
@@ -133,15 +144,15 @@ export default function Assignments() {
 
       <form
         onSubmit={handleAssign}
-        className="rounded-xl border border-[#dce8e3] bg-white p-5 shadow-[var(--shadow-card)] flex flex-col md:flex-row gap-4 items-end"
+        className="rounded-xl border border-[#dce8e3] bg-surface p-5 shadow-[var(--shadow-card)] flex flex-col md:flex-row gap-4 items-end"
       >
         <div className="flex-1 w-full">
-          <label className="block text-xs font-semibold text-[#263a35] mb-1.5">Client</label>
+          <label className="block text-xs font-semibold text-body mb-1.5">Client</label>
           <select
             required
             value={selectedClient}
             onChange={(e) => setSelectedClient(e.target.value)}
-            className="w-full rounded-lg border border-[#dce8e3] bg-[#f7faf9]/60 px-3 py-2 text-xs text-[#263a35] focus:border-[#006b5e] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#dce8e3] bg-workspace/60 px-3 py-2 text-xs text-body focus:border-[#006b5e] focus:bg-surface focus:outline-none"
           >
             <option value="">Select client...</option>
             {clients.map((c) => (
@@ -152,14 +163,14 @@ export default function Assignments() {
           </select>
         </div>
         <div className="flex-1 w-full">
-          <label className="block text-xs font-semibold text-[#263a35] mb-1.5">
+          <label className="block text-xs font-semibold text-body mb-1.5">
             Adviser / Admin
           </label>
           <select
             required
             value={selectedAdviser}
             onChange={(e) => setSelectedAdviser(e.target.value)}
-            className="w-full rounded-lg border border-[#dce8e3] bg-[#f7faf9]/60 px-3 py-2 text-xs text-[#263a35] focus:border-[#006b5e] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#dce8e3] bg-workspace/60 px-3 py-2 text-xs text-body focus:border-[#006b5e] focus:bg-surface focus:outline-none"
           >
             <option value="">Select adviser...</option>
             {advisers.map((a) => (
@@ -172,28 +183,28 @@ export default function Assignments() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d2c26] px-5 py-2 text-xs font-semibold text-white hover:bg-[#155b50] disabled:opacity-60 transition w-full md:w-auto justify-center cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-5 py-2 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60 transition w-full md:w-auto justify-center cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Assign
         </button>
       </form>
 
-      <div className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[var(--shadow-card)]">
+      <div className="rounded-xl border border-[#dce8e3] bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="relative max-w-sm">
-          <Search className="h-4 w-4 text-[#71827c] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter assignments by client or adviser..."
-            className="w-full rounded-lg border border-[#dce8e3] bg-[#f7faf9]/60 pl-9 pr-3 py-2 text-xs text-[#263a35] focus:border-[#006b5e] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#dce8e3] bg-workspace/60 pl-9 pr-3 py-2 text-xs text-body focus:border-[#006b5e] focus:bg-surface focus:outline-none"
           />
         </div>
       </div>
 
       {loading ? (
-        <div className="rounded-md border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+        <div className="rounded-md border border-border bg-surface p-10 text-center text-xs text-muted">
           Loading assignments...
         </div>
       ) : filteredAssignments.length === 0 ? (
@@ -203,9 +214,9 @@ export default function Assignments() {
           description="Assign an adviser to a client using the form above."
         />
       ) : (
-        <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-md border border-border bg-surface">
           <table className="min-w-full divide-y divide-slate-200 text-xs">
-            <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2.5">Client</th>
                 <th className="px-4 py-2.5">Adviser</th>
@@ -220,22 +231,22 @@ export default function Assignments() {
                 return (
                   <tr key={`${row.adviser_id}-${row.client_id}`} className="hover:bg-slate-50/80">
                     <td className="px-4 py-2.5">
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-body">
                         {client?.full_name || row.client_id.slice(0, 8)}
                       </p>
-                      <p className="text-[11px] text-slate-500">{client?.email || ''}</p>
+                      <p className="text-[11px] text-muted">{client?.email || ''}</p>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-700">
+                    <td className="px-4 py-2.5 text-body">
                       {adviser?.full_name || row.adviser_id.slice(0, 8)}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-500">
+                    <td className="px-4 py-2.5 text-muted">
                       {formatDateTime(row.assigned_at)}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => handleRemove(row)}
-                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded p-1 text-muted hover:bg-rose-50 hover:text-rose-600"
                         title="Remove assignment"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -248,6 +259,25 @@ export default function Assignments() {
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingRemoval)}
+        title="Remove assignment"
+        recordLabel={
+          pendingRemoval
+            ? `${clientMap.get(pendingRemoval.client_id)?.full_name || 'Client'} ↔ ${adviserMap.get(pendingRemoval.adviser_id)?.full_name || 'Adviser'}`
+            : ''
+        }
+        description="Remove this adviser–client assignment? You can re-assign the client at any time."
+        confirmLabel="Remove"
+        loading={removing}
+        error={removeError}
+        onConfirm={confirmRemove}
+        onCancel={() => {
+          setPendingRemoval(null)
+          setRemoveError(null)
+        }}
+      />
     </div>
   )
 }

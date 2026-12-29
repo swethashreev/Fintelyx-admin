@@ -85,6 +85,7 @@ export function ClientPortalProvider({ children }) {
 
   const [sectionIdMap, setSectionIdMap] = useState({})
   const [sectionDbStatus, setSectionDbStatus] = useState({})
+  const [hiddenFieldsBySection, setHiddenFieldsBySection] = useState({})
   const [answers, setAnswers] = useState(() => normalizeAnswers(clone(EMPTY_ANSWERS_TEMPLATE)))
   const [completedSections, setCompletedSections] = useState({})
   const [recentActivity, setRecentActivity] = useState([])
@@ -106,14 +107,14 @@ export function ClientPortalProvider({ children }) {
     setDataError(null)
 
     try {
-      const [sectionsRes, responsesRes, activityRes] = await Promise.all([
+      const [sectionsRes, responsesRes, activityRes, configsRes] = await Promise.all([
         supabase
           .from('financial_checklist_sections')
           .select('id, section_number, title, is_published')
           .order('section_number', { ascending: true }),
         supabase
           .from('client_financial_responses')
-          .select('id, section_id, answers, status, saved_at, submitted_at')
+          .select('id, section_id, answers, status, is_complete, saved_at, submitted_at')
           .eq('client_id', clientId),
         supabase
           .from('activity_logs')
@@ -121,6 +122,9 @@ export function ClientPortalProvider({ children }) {
           .eq('client_id', clientId)
           .order('created_at', { ascending: false })
           .limit(12),
+        supabase
+          .from('global_checklist_configs')
+          .select('section_id, hidden_fields'),
       ])
 
       if (sectionsRes.error) throw sectionsRes.error
@@ -140,6 +144,17 @@ export function ClientPortalProvider({ children }) {
       }
       setSectionIdMap(idMap)
 
+      const hiddenMap = {}
+      if (!configsRes.error && Array.isArray(configsRes.data)) {
+        for (const cfg of configsRes.data) {
+          const localId = uuidToSectionId[cfg.section_id]
+          if (localId && Array.isArray(cfg.hidden_fields)) {
+            hiddenMap[localId] = cfg.hidden_fields
+          }
+        }
+      }
+      setHiddenFieldsBySection(hiddenMap)
+
       const loadedRaw = {}
       const dbStatusMap = {}
       const completedMap = {}
@@ -150,8 +165,10 @@ export function ClientPortalProvider({ children }) {
         if (!localId) continue
         loadedRaw[localId] = fromSupabaseAnswers(localId, resp.answers || {})
         dbStatusMap[localId] = resp.status
-        if (resp.status === 'submitted') {
+        if (resp.status === 'submitted' || resp.is_complete === true) {
           completedMap[localId] = true
+        }
+        if (resp.status === 'submitted') {
           if (!latestSubmittedAt || new Date(resp.submitted_at) > new Date(latestSubmittedAt)) {
             latestSubmittedAt = resp.submitted_at
           }
@@ -215,6 +232,74 @@ export function ClientPortalProvider({ children }) {
   const isSectionLocked = useCallback(
     (sectionId) => sectionDbStatus[sectionId] === 'submitted',
     [sectionDbStatus]
+  )
+
+  const isFieldHidden = useCallback(
+    (sectionId, fieldKey) => {
+      if (!sectionId || !fieldKey) return false
+      const list = hiddenFieldsBySection[sectionId]
+      if (!Array.isArray(list) || list.length === 0) return false
+      const toSnake = (s) => String(s).replace(/([A-Z])/g, '_$1').toLowerCase()
+      const target = toSnake(fieldKey)
+      return list.some((k) => k === fieldKey || toSnake(k) === target)
+    },
+    [hiddenFieldsBySection]
+  )
+
+  const resetSection = useCallback(
+    async (sectionId) => {
+      if (!sectionId) return { ok: false, error: 'Missing section ID.' }
+      const dbSectionId = sectionIdMap[sectionId]
+      setSavingSectionId(sectionId)
+      setDataError(null)
+      try {
+        if (supabase && clientId && dbSectionId) {
+          const [respDel, subDel] = await Promise.all([
+            supabase
+              .from('client_financial_responses')
+              .delete()
+              .eq('client_id', clientId)
+              .eq('section_id', dbSectionId),
+            supabase
+              .from('submission_records')
+              .delete()
+              .eq('client_id', clientId)
+              .eq('section_id', dbSectionId),
+          ])
+          if (respDel.error) throw respDel.error
+          if (subDel.error) throw subDel.error
+        }
+
+        const emptyTemplate = clone(EMPTY_ANSWERS_TEMPLATE[sectionId] || {})
+        setAnswers((prev) => ({
+          ...prev,
+          [sectionId]:
+            sectionId === 'personal-profile'
+              ? syncPrimaryProfileFields(emptyTemplate)
+              : emptyTemplate,
+        }))
+        setCompletedSections((prev) => {
+          const next = { ...prev }
+          delete next[sectionId]
+          return next
+        })
+        setSectionDbStatus((prev) => {
+          const next = { ...prev }
+          delete next[sectionId]
+          return next
+        })
+        setSubmission(null)
+        await refreshProfile?.()
+        return { ok: true }
+      } catch (err) {
+        const msg = err?.message || 'Unable to reset section.'
+        setDataError(msg)
+        return { ok: false, error: msg }
+      } finally {
+        setSavingSectionId(null)
+      }
+    },
+    [clientId, sectionIdMap, refreshProfile]
   )
 
   const updateField = useCallback(
@@ -335,7 +420,7 @@ export function ClientPortalProvider({ children }) {
   )
 
   const saveSectionDraft = useCallback(
-    async (sectionId) => {
+    async (sectionId, { isComplete } = {}) => {
       if (!supabase || !clientId) {
         setDataError('No linked client profile found for this account.')
         return { error: new Error('No linked client profile found.') }
@@ -352,16 +437,20 @@ export function ClientPortalProvider({ children }) {
       setDataError(null)
 
       const payload = toSupabaseAnswers(sectionId, answers[sectionId], { isSubmitting: false })
-      const { error } = await supabase.from('client_financial_responses').upsert(
-        {
-          client_id: clientId,
-          section_id: dbSectionId,
-          answers: payload,
-          status: 'draft',
-          saved_at: new Date().toISOString(),
-        },
-        { onConflict: 'client_id,section_id' }
-      )
+      const upsertRow = {
+        client_id: clientId,
+        section_id: dbSectionId,
+        answers: payload,
+        status: 'draft',
+        saved_at: new Date().toISOString(),
+      }
+      if (isComplete === true) {
+        upsertRow.is_complete = true
+      }
+
+      const { error } = await supabase
+        .from('client_financial_responses')
+        .upsert(upsertRow, { onConflict: 'client_id,section_id' })
 
       setSavingSectionId(null)
 
@@ -392,7 +481,7 @@ export function ClientPortalProvider({ children }) {
   const markSectionComplete = useCallback(
     async (sectionId) => {
       if (sectionDbStatus[sectionId] !== 'submitted') {
-        await saveSectionDraft(sectionId)
+        await saveSectionDraft(sectionId, { isComplete: true })
       }
       setCompletedSections((prev) => ({
         ...prev,
@@ -465,10 +554,30 @@ export function ClientPortalProvider({ children }) {
     setDataError('Submitted responses are locked by policy and require an administrator to reopen.')
   }, [])
 
-  const resetToEmpty = useCallback(() => {
+  const resetToEmpty = useCallback(async () => {
+    if (supabase && clientId) {
+      await Promise.all([
+        supabase.from('client_financial_responses').delete().eq('client_id', clientId),
+        supabase.from('submission_records').delete().eq('client_id', clientId),
+        supabase.from('activity_logs').delete().eq('client_id', clientId),
+        supabase
+          .from('client_profiles')
+          .update({
+            completion: 0,
+            status: 'pending',
+            last_activity_at: new Date().toISOString(),
+          })
+          .eq('id', clientId),
+      ])
+    }
     setAnswers(normalizeAnswers(clone(EMPTY_ANSWERS_TEMPLATE)))
     setCompletedSections({})
-  }, [])
+    setSectionDbStatus({})
+    setSubmission(null)
+    setRecentActivity([])
+    setDataError(null)
+    await refreshProfile()
+  }, [clientId, refreshProfile])
 
   const loadSampleData = useCallback(() => {
     if (Object.values(sectionDbStatus).some((s) => s === 'submitted')) return
@@ -530,6 +639,8 @@ export function ClientPortalProvider({ children }) {
       answers,
       completedSections,
       sectionDbStatus,
+      hiddenFieldsBySection,
+      isFieldHidden,
       isSectionLocked,
       recentActivity,
       submission,
@@ -550,6 +661,7 @@ export function ClientPortalProvider({ children }) {
       markSectionComplete,
       submitQuestionnaire,
       reopenQuestionnaire,
+      resetSection,
       resetToEmpty,
       loadSampleData,
     }),
@@ -560,6 +672,8 @@ export function ClientPortalProvider({ children }) {
       answers,
       completedSections,
       sectionDbStatus,
+      hiddenFieldsBySection,
+      isFieldHidden,
       isSectionLocked,
       recentActivity,
       submission,
@@ -580,6 +694,7 @@ export function ClientPortalProvider({ children }) {
       markSectionComplete,
       submitQuestionnaire,
       reopenQuestionnaire,
+      resetSection,
       resetToEmpty,
       loadSampleData,
     ]

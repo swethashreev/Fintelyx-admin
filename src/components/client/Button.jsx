@@ -1,16 +1,16 @@
 const VARIANTS = {
   primary:
-    'bg-navy text-white hover:bg-navy-light active:bg-navy border border-navy shadow-xs',
+    'bg-brand text-white hover:bg-brand-dark active:bg-brand border border-brand shadow-xs',
   gold:
-    'bg-gold text-white hover:bg-gold-dark active:bg-gold-dark border border-gold shadow-xs',
+    'bg-accent text-white hover:bg-brand active:bg-brand border border-accent shadow-xs',
   secondary:
-    'bg-white text-navy hover:bg-ivory border border-warm-border-strong shadow-xs',
+    'bg-surface text-brand hover:bg-workspace border border-border-strong shadow-xs',
   subtle:
-    'bg-ivory-dark text-navy hover:bg-warm-border/70 border border-transparent',
+    'bg-surface-alt text-brand hover:bg-border/70 border border-transparent',
   ghost:
-    'bg-transparent text-slate-body hover:bg-ivory-dark hover:text-navy border border-transparent',
+    'bg-transparent text-body hover:bg-surface-alt hover:text-brand border border-transparent',
   danger:
-    'bg-white text-crimson-deep hover:bg-crimson-soft border border-crimson-deep/25',
+    'bg-surface text-danger hover:bg-danger-soft border border-danger/25',
 }
 
 const SIZES = {

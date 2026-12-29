@@ -10,12 +10,14 @@ import {
   CircleDashed,
   Clock3,
   Info,
+  RotateCcw,
   Save,
   ShieldAlert,
 } from 'lucide-react'
 import Button from '../../components/client/Button'
 import Card from '../../components/client/Card'
 import ClientLayout from '../../components/client/ClientLayout'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import ExcelMatrixTable from '../../components/client/ExcelMatrixTable'
 import FormField from '../../components/client/FormField'
 import ProgressBar from '../../components/client/ProgressBar'
@@ -46,6 +48,8 @@ export default function QuestionnairePage() {
     removeTableRow,
     saveSectionDraft,
     markSectionComplete,
+    resetSection,
+    isFieldHidden,
   } = useClientPortal()
 
   const activeSection = getSectionById(sectionId) || QUESTIONNAIRE_SECTIONS[0]
@@ -55,6 +59,9 @@ export default function QuestionnairePage() {
 
   const [errorsBySection, setErrorsBySection] = useState({})
   const [toastMessage, setToastMessage] = useState('')
+  const [resetDialogOpen, setResetDialogOpen] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [resetError, setResetError] = useState(null)
 
   const errors = errorsBySection[activeSection.id] || {}
 
@@ -111,7 +118,22 @@ export default function QuestionnairePage() {
   }
 
   const handleNext = () => {
-    const validationErrors = validateSection(activeSection, sectionAnswers)
+    const filteredSection = {
+      ...activeSection,
+      fields: (activeSection.fields || []).filter((f) => !isFieldHidden(activeSection.id, f.name)),
+      trailingFields: (activeSection.trailingFields || []).filter(
+        (f) => !isFieldHidden(activeSection.id, f.name)
+      ),
+      table: activeSection.table
+        ? {
+            ...activeSection.table,
+            columns: (activeSection.table.columns || []).filter(
+              (col) => !isFieldHidden(activeSection.id, col.key)
+            ),
+          }
+        : undefined,
+    }
+    const validationErrors = validateSection(filteredSection, sectionAnswers)
     if (Object.keys(validationErrors).length > 0) {
       setErrorsBySection((prev) => ({ ...prev, [activeSection.id]: validationErrors }))
       setToastMessage('')
@@ -134,14 +156,37 @@ export default function QuestionnairePage() {
     navigate(`/client/questionnaire/${targetId}`)
   }
 
+  const handleConfirmReset = async () => {
+    if (resetting) return
+    setResetting(true)
+    setResetError(null)
+    const res = await resetSection(activeSection.id)
+    setResetting(false)
+    if (!res?.ok) {
+      setResetError(res?.error || 'Could not reset this section.')
+      return
+    }
+    setErrorsBySection((prev) => ({ ...prev, [activeSection.id]: {} }))
+    setResetDialogOpen(false)
+    setToastMessage(`Reset "${activeSection.shortTitle}" to its empty default state.`)
+  }
+
   const errorEntries = Object.entries(errors)
   const errorCount = errorEntries.length
-  const visiblePrimaryFields = (activeSection.fields || []).filter((f) =>
-    isFieldVisible(f, sectionAnswers)
+  const visiblePrimaryFields = (activeSection.fields || []).filter(
+    (f) => isFieldVisible(f, sectionAnswers) && !isFieldHidden(activeSection.id, f.name)
   )
-  const visibleTrailingFields = (activeSection.trailingFields || []).filter((f) =>
-    isFieldVisible(f, sectionAnswers)
+  const visibleTrailingFields = (activeSection.trailingFields || []).filter(
+    (f) => isFieldVisible(f, sectionAnswers) && !isFieldHidden(activeSection.id, f.name)
   )
+  const visibleTable = activeSection.table
+    ? {
+        ...activeSection.table,
+        columns: (activeSection.table.columns || []).filter(
+          (col) => !isFieldHidden(activeSection.id, col.key)
+        ),
+      }
+    : null
 
   return (
     <ClientLayout
@@ -158,14 +203,14 @@ export default function QuestionnairePage() {
       <Card padding="p-4 sm:p-5" className="mb-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-navy text-xs font-semibold text-gold-light tabular-nums">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-xs font-semibold text-accent-light tabular-nums">
               {activeSection.number}/{QUESTIONNAIRE_SECTIONS.length}
             </span>
             <div>
-              <p className="text-sm font-semibold text-navy">
+              <p className="text-sm font-semibold text-brand">
                 Overall Progress: {progressSummary.percentage}% Complete
               </p>
-              <p className="text-xs text-slate-muted">
+              <p className="text-xs text-muted">
                 {progressSummary.completedCount} completed · {progressSummary.inProgressCount} in
                 progress · {progressSummary.pendingCount} pending
               </p>
@@ -193,7 +238,7 @@ export default function QuestionnairePage() {
             id="mobile-section-select"
             value={activeSection.id}
             onChange={(e) => handleJumpToSection(e.target.value)}
-            className="w-full rounded-xl border border-warm-border-strong bg-ivory px-3.5 py-2.5 text-sm font-medium text-navy focus:border-gold focus:outline-none"
+            className="w-full rounded-xl border border-border-strong bg-workspace px-3.5 py-2.5 text-sm font-medium text-brand focus:border-accent focus:outline-none"
           >
             {progressSummary.sectionStatuses.map(({ section, status }) => (
               <option key={section.id} value={section.id}>
@@ -217,7 +262,7 @@ export default function QuestionnairePage() {
             padding="p-3"
             className="sticky top-22 max-h-[calc(100vh-7rem)] overflow-y-auto subtle-scroll"
           >
-            <p className="px-3 pt-2 pb-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-dark">
+            <p className="px-3 pt-2 pb-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand">
               12 Sections
             </p>
             <ol className="space-y-1">
@@ -230,29 +275,29 @@ export default function QuestionnairePage() {
                       onClick={() => handleJumpToSection(section.id)}
                       className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${
                         isActive
-                          ? 'bg-navy text-white shadow-xs'
-                          : 'text-slate-body hover:bg-ivory'
+                          ? 'bg-brand text-white shadow-xs'
+                          : 'text-body hover:bg-workspace'
                       }`}
                     >
                       <span className="shrink-0">
                         {status === 'completed' ? (
                           <CheckCircle2
                             className={`h-4 w-4 ${
-                              isActive ? 'text-emerald-300' : 'text-emerald-deep'
+                              isActive ? 'text-emerald-300' : 'text-success'
                             }`}
                             aria-hidden="true"
                           />
                         ) : status === 'in_progress' ? (
                           <Clock3
                             className={`h-4 w-4 ${
-                              isActive ? 'text-gold-light' : 'text-amber-deep'
+                              isActive ? 'text-accent-light' : 'text-warning'
                             }`}
                             aria-hidden="true"
                           />
                         ) : (
                           <CircleDashed
                             className={`h-4 w-4 ${
-                              isActive ? 'text-white/60' : 'text-slate-muted/70'
+                              isActive ? 'text-white/60' : 'text-muted/70'
                             }`}
                             aria-hidden="true"
                           />
@@ -272,8 +317,8 @@ export default function QuestionnairePage() {
         {/* Main Active Section Form */}
         <div className="min-w-0 lg:col-span-9">
           {submission && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-gold/40 bg-gold-soft/60 px-4 py-3 text-xs leading-relaxed text-navy">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark" aria-hidden="true" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-accent/40 bg-brand-soft/60 px-4 py-3 text-xs leading-relaxed text-brand">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
               <span>
                 Your demo questionnaire is already submitted ({submission.referenceId}). Editing is
                 currently paused — return to the confirmation screen if you would like to reopen it.
@@ -283,8 +328,8 @@ export default function QuestionnairePage() {
 
           {/* Separate Prototype Disclaimer OUTSIDE Legal Disclosure wording on Sec 12 */}
           {activeSection.disclosureParagraphs && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-gold/40 bg-gold-soft/55 px-4 py-3 text-xs leading-relaxed text-navy">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark" aria-hidden="true" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-accent/40 bg-brand-soft/55 px-4 py-3 text-xs leading-relaxed text-brand">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
               <span>
                 <strong>Prototype Notice (Outside Original Disclosure):</strong> This client portal
                 runs locally in your browser using fictional demo data stored in{' '}
@@ -296,20 +341,20 @@ export default function QuestionnairePage() {
 
           <Card padding="p-5 sm:p-8">
             {/* Section Heading */}
-            <div className="flex flex-col gap-3 border-b border-warm-border pb-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gold/30 bg-gold-soft/60 text-gold-dark">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-brand-soft/60 text-brand">
                   <SectionIcon name={activeSection.icon} className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-dark">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
                     Section {activeSection.number} of {QUESTIONNAIRE_SECTIONS.length} · ~
                     {activeSection.estimatedMinutes} min
                   </p>
-                  <h2 className="mt-1 font-serif text-xl font-semibold text-navy sm:text-2xl">
+                  <h2 className="mt-1 font-sans text-xl font-semibold text-brand sm:text-2xl">
                     {activeSection.number}. {activeSection.title}
                   </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-body">
+                  <p className="mt-1.5 text-sm leading-relaxed text-body">
                     {activeSection.description}
                   </p>
                 </div>
@@ -319,15 +364,15 @@ export default function QuestionnairePage() {
 
             {/* Excel Info Banner */}
             {activeSection.infoNote && (
-              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-warm-border bg-ivory/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-body">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark" aria-hidden="true" />
+              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-border bg-workspace/80 px-3.5 py-2.5 text-xs leading-relaxed text-body">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                 <span>{activeSection.infoNote}</span>
               </div>
             )}
 
             {/* Sensitive Field Safety Banner (PAN/Aadhaar, Folio/Account No.) */}
             {activeSection.sensitiveWarning && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-deep/25 bg-amber-soft px-3.5 py-2.5 text-xs leading-relaxed text-amber-deep">
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-warning/25 bg-warning-soft px-3.5 py-2.5 text-xs leading-relaxed text-warning">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{activeSection.sensitiveWarning}</span>
               </div>
@@ -335,8 +380,8 @@ export default function QuestionnairePage() {
 
             {/* Manual Formula Clarification Note */}
             {activeSection.manualNote && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-navy/10 bg-navy-soft/60 px-3.5 py-2.5 text-xs leading-relaxed text-slate-body">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy" aria-hidden="true" />
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-brand/10 bg-brand-soft/60 px-3.5 py-2.5 text-xs leading-relaxed text-body">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                 <span>{activeSection.manualNote}</span>
               </div>
             )}
@@ -345,7 +390,7 @@ export default function QuestionnairePage() {
             {errorCount > 0 && (
               <div
                 role="alert"
-                className="mt-5 flex items-start gap-2.5 rounded-xl border border-crimson-deep/25 bg-crimson-soft px-4 py-3 text-xs leading-relaxed text-crimson-deep"
+                className="mt-5 flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-xs leading-relaxed text-danger"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <div>
@@ -361,7 +406,7 @@ export default function QuestionnairePage() {
             {toastMessage && (
               <div
                 role="status"
-                className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-deep/20 bg-emerald-soft px-4 py-2.5 text-xs font-medium text-emerald-deep"
+                className="mt-5 flex items-center gap-2 rounded-xl border border-success/20 bg-success-soft px-4 py-2.5 text-xs font-medium text-success"
               >
                 <BookmarkCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {toastMessage}
@@ -370,8 +415,8 @@ export default function QuestionnairePage() {
 
             {/* Document Header Meta Strip (Section 1 only) */}
             {activeSection.includeMetaHeader && (
-              <div className="mt-6 rounded-2xl border border-warm-border bg-ivory/60 p-4 sm:p-5">
-                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-dark">
+              <div className="mt-6 rounded-2xl border border-border bg-workspace/60 p-4 sm:p-5">
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
                   Checklist Header
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -379,7 +424,7 @@ export default function QuestionnairePage() {
                     <div key={metaField.name}>
                       <label
                         htmlFor={`meta-${metaField.name}`}
-                        className="mb-1 block text-xs font-medium text-navy"
+                        className="mb-1 block text-xs font-medium text-brand"
                       >
                         {metaField.label}
                       </label>
@@ -392,7 +437,7 @@ export default function QuestionnairePage() {
                         onChange={(e) =>
                           updateMetaField(activeSection.id, metaField.name, e.target.value)
                         }
-                        className="w-full rounded-lg border border-warm-border-strong bg-white px-3 py-2 text-xs text-navy placeholder:text-slate-muted/65 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20"
+                        className="w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs text-brand placeholder:text-muted/65 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
                       />
                     </div>
                   ))}
@@ -402,17 +447,17 @@ export default function QuestionnairePage() {
 
             {/* Verbatim Regulatory Disclosure Text (Section 12 only) */}
             {activeSection.disclosureParagraphs && (
-              <div className="mt-6 rounded-2xl border border-warm-border-strong bg-ivory/50 p-6 sm:p-7">
-                <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-navy">
+              <div className="mt-6 rounded-2xl border border-border-strong bg-workspace/50 p-6 sm:p-7">
+                <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
                   FINTELYX INVESTMENT SERVICES LLP — IMPORTANT DISCLOSURE
                 </p>
-                <div className="space-y-4 text-sm leading-relaxed text-slate-body">
+                <div className="space-y-4 text-sm leading-relaxed text-body">
                   {activeSection.disclosureParagraphs.map((paragraph, idx) => (
                     <p key={idx}>{paragraph}</p>
                   ))}
                 </div>
                 {activeSection.disclosureFooter && (
-                  <p className="mt-6 border-t border-warm-border pt-4 text-center text-[11px] font-medium tracking-wide text-slate-muted">
+                  <p className="mt-6 border-t border-border pt-4 text-center text-[11px] font-medium tracking-wide text-muted">
                     {activeSection.disclosureFooter}
                   </p>
                 )}
@@ -420,17 +465,17 @@ export default function QuestionnairePage() {
             )}
 
             {/* Excel Matrix / Multi-Entry Table */}
-            {activeSection.table && (
+            {visibleTable && visibleTable.columns.length > 0 && (
               <div className="mt-6">
                 <ExcelMatrixTable
-                  table={activeSection.table}
-                  rows={sectionAnswers[activeSection.table.key] || []}
+                  table={visibleTable}
+                  rows={sectionAnswers[visibleTable.key] || []}
                   errors={errors}
                   disabled={Boolean(submission)}
                   onCellChange={handleCellChange}
                   onAddRow={() => addTableRow(activeSection.id)}
                   onRemoveRow={(rowId) =>
-                    removeTableRow(activeSection.id, activeSection.table.key, rowId)
+                    removeTableRow(activeSection.id, visibleTable.key, rowId)
                   }
                 />
               </div>
@@ -438,10 +483,10 @@ export default function QuestionnairePage() {
 
             {/* Explicit NET WORTH Readout (Section 5 Liabilities) */}
             {activeSection.showNetWorthSummary && (
-              <div className="mt-6 rounded-2xl border border-gold/40 bg-navy p-5 text-white">
+              <div className="mt-6 rounded-2xl border border-accent/40 bg-brand p-5 text-white">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-light">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-light">
                       NET WORTH (Total Assets – Total Liabilities)
                     </p>
                     <p className="mt-1 text-xs text-white/70 tabular-nums">
@@ -449,7 +494,7 @@ export default function QuestionnairePage() {
                       Liabilities: {formatCurrencyINR(financialTotals.liabilities.outstandingBalance)}
                     </p>
                   </div>
-                  <p className="font-serif text-2xl font-semibold text-gold-light tabular-nums sm:text-3xl">
+                  <p className="font-sans text-2xl font-semibold text-accent-light tabular-nums sm:text-3xl">
                     {formatCurrencyINR(financialTotals.netWorth)}
                   </p>
                 </div>
@@ -474,7 +519,7 @@ export default function QuestionnairePage() {
 
             {/* Trailing Fields (Expenses Monthly Surplus / Deficit manual entry) */}
             {visibleTrailingFields.length > 0 && (
-              <div className="mt-6 rounded-2xl border border-gold/35 bg-gold-soft/35 p-5">
+              <div className="mt-6 rounded-2xl border border-accent/35 bg-brand-soft/35 p-5">
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   {visibleTrailingFields.map((field) => (
                     <FormField
@@ -491,7 +536,7 @@ export default function QuestionnairePage() {
             )}
 
             {/* Bottom Navigation Controls */}
-            <div className="mt-8 flex flex-col gap-3 border-t border-warm-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Button variant="secondary" onClick={handlePrevious} disabled={isFirst}>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -503,6 +548,16 @@ export default function QuestionnairePage() {
                     Save Progress
                   </Button>
                 )}
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setResetError(null)
+                    setResetDialogOpen(true)
+                  }}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  Reset
+                </Button>
               </div>
 
               {submission ? (
@@ -520,6 +575,21 @@ export default function QuestionnairePage() {
           </Card>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={resetDialogOpen}
+        title="Reset questionnaire section"
+        recordLabel={`Section ${activeSection.number}: ${activeSection.title}`}
+        description="All saved answers and added rows in this section will be cleared, and any active submission for this section will be removed from the Admin Portal. All other sections will remain untouched."
+        confirmLabel="Confirm Reset"
+        loading={resetting}
+        error={resetError}
+        onConfirm={handleConfirmReset}
+        onCancel={() => {
+          setResetDialogOpen(false)
+          setResetError(null)
+        }}
+      />
     </ClientLayout>
   )
 }

@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/formatters'
 import StatusBadge from '../components/StatusBadge'
 import EmptyState from '../components/EmptyState'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 export default function Clients() {
   const [clients, setClients] = useState([])
@@ -38,6 +39,9 @@ export default function Clients() {
   })
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
 
   const loadData = async () => {
     setLoading(true)
@@ -192,20 +196,25 @@ export default function Clients() {
     }
   }
 
-  const handleDelete = async (client) => {
-    const confirmed = window.confirm(
-      `Delete client "${client.full_name}"? This will remove their assignments, responses, and submissions.`
-    )
-    if (!confirmed) return
-    setError(null)
-    const { error: deleteError } = await supabase
+  const handleDelete = (client) => {
+    setDeleteError(null)
+    setPendingDelete(client)
+  }
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || deleting) return
+    setDeleting(true)
+    setDeleteError(null)
+    const { error: deleteErrorRes } = await supabase
       .from('client_profiles')
       .delete()
-      .eq('id', client.id)
-    if (deleteError) {
-      setError(deleteError.message)
+      .eq('id', pendingDelete.id)
+    setDeleting(false)
+    if (deleteErrorRes) {
+      setDeleteError(deleteErrorRes.message || 'Could not delete client.')
       return
     }
+    setPendingDelete(null)
     await loadData()
   }
 
@@ -214,13 +223,13 @@ export default function Clients() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006b5e]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
             Client Directory
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0d2c26]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-body">
             Client Management
           </h1>
-          <p className="mt-1 text-sm text-[#71827c]">
+          <p className="mt-1 text-sm text-muted">
             {clients.length} total client profile{clients.length === 1 ? '' : 's'} with onboarding
             status and questionnaire progress.
           </p>
@@ -230,7 +239,7 @@ export default function Clients() {
             type="button"
             onClick={handleExportCsv}
             disabled={filteredClients.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce8e3] bg-white px-3.5 py-2 text-xs font-semibold text-[#263a35] shadow-[var(--shadow-card)] hover:bg-[#f7faf9] disabled:opacity-50 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce8e3] bg-surface px-3.5 py-2 text-xs font-semibold text-body shadow-[var(--shadow-card)] hover:bg-workspace disabled:opacity-50 transition cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
@@ -238,7 +247,7 @@ export default function Clients() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d2c26] px-4 py-2 text-xs font-semibold text-white shadow-[var(--shadow-card)] hover:bg-[#155b50] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-[var(--shadow-card)] hover:bg-brand-dark transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Client
@@ -254,22 +263,22 @@ export default function Clients() {
       )}
 
       {/* Filter Toolbar */}
-      <div className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[var(--shadow-card)] flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+      <div className="rounded-xl border border-[#dce8e3] bg-surface p-4 shadow-[var(--shadow-card)] flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="h-4 w-4 text-[#71827c] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by client name, email, or phone..."
-            className="w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs focus:border-teal-600 focus:bg-white focus:outline-none"
+            className="w-full rounded-md border border-border bg-workspace pl-8 pr-3 py-1.5 text-xs focus:border-teal-600 focus:bg-surface focus:outline-none"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
+            className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-body focus:border-teal-600 focus:outline-none"
           >
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
@@ -279,7 +288,7 @@ export default function Clients() {
           <select
             value={adviserFilter}
             onChange={(e) => setAdviserFilter(e.target.value)}
-            className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
+            className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-body focus:border-teal-600 focus:outline-none"
           >
             <option value="all">All Advisers</option>
             <option value="unassigned">Unassigned</option>
@@ -292,7 +301,7 @@ export default function Clients() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
+            className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-body focus:border-teal-600 focus:outline-none"
           >
             <option value="created_desc">Newest First</option>
             <option value="name_asc">Name (A–Z)</option>
@@ -300,12 +309,12 @@ export default function Clients() {
             <option value="completion_asc">Completion (Low–High)</option>
             <option value="activity_desc">Recent Activity</option>
           </select>
-          <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5">
+          <div className="inline-flex rounded-md border border-border bg-workspace p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('list')}
               className={`rounded p-1.5 transition ${
-                viewMode === 'list' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                viewMode === 'list' ? 'bg-surface text-brand shadow-xs' : 'text-muted hover:text-body'
               }`}
               title="List view"
               aria-label="List view"
@@ -316,7 +325,7 @@ export default function Clients() {
               type="button"
               onClick={() => setViewMode('grid')}
               className={`rounded p-1.5 transition ${
-                viewMode === 'grid' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                viewMode === 'grid' ? 'bg-surface text-brand shadow-xs' : 'text-muted hover:text-body'
               }`}
               title="Grid view"
               aria-label="Grid view"
@@ -329,7 +338,7 @@ export default function Clients() {
 
       {/* Content */}
       {loading ? (
-        <div className="rounded-md border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+        <div className="rounded-md border border-border bg-surface p-10 text-center text-xs text-muted">
           Loading clients...
         </div>
       ) : filteredClients.length === 0 ? (
@@ -346,32 +355,32 @@ export default function Clients() {
             return (
               <div
                 key={client.id}
-                className="rounded-md border border-slate-200 bg-white p-4 hover:border-teal-500/50 transition flex flex-col justify-between gap-3"
+                className="rounded-md border border-border bg-surface p-4 hover:border-teal-500/50 transition flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-slate-900 truncate">
+                    <h3 className="text-sm font-semibold text-body truncate">
                       {client.full_name}
                     </h3>
-                    <p className="text-xs text-slate-500 truncate">{client.email}</p>
+                    <p className="text-xs text-muted truncate">{client.email}</p>
                   </div>
                   <StatusBadge status={client.status} />
                 </div>
                 <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between text-slate-600">
+                  <div className="flex items-center justify-between text-muted">
                     <span>Adviser</span>
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-body">
                       {adviser ? adviser.full_name || adviser.role : 'Unassigned'}
                     </span>
                   </div>
                   <div>
-                    <div className="flex items-center justify-between text-slate-600 mb-1">
+                    <div className="flex items-center justify-between text-muted mb-1">
                       <span>Checklist Completion</span>
-                      <span className="font-semibold text-slate-800 tabular-nums">
+                      <span className="font-semibold text-body tabular-nums">
                         {client.completion || 0}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-sm bg-slate-100 overflow-hidden">
+                    <div className="h-1.5 w-full rounded-sm bg-surface-alt overflow-hidden">
                       <div
                         className="h-full bg-teal-600"
                         style={{ width: `${Math.min(100, Math.max(0, client.completion || 0))}%` }}
@@ -379,22 +388,22 @@ export default function Clients() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
-                  <span className="text-[11px] text-slate-400">
+                <div className="flex items-center justify-between pt-2.5 border-t border-border">
+                  <span className="text-[11px] text-muted">
                     Active {formatDate(client.last_activity_at)}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => openEditModal(client)}
-                      className="rounded px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"
+                      className="rounded px-2 py-1 text-[11px] font-medium text-brand hover:bg-brand-soft"
                     >
                       View / Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(client)}
-                      className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded p-1 text-muted hover:bg-rose-50 hover:text-rose-600"
                       title="Delete client"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -406,9 +415,9 @@ export default function Clients() {
           })}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-md border border-border bg-surface">
           <table className="min-w-full divide-y divide-slate-200 text-xs">
-            <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="bg-workspace text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2.5">Client</th>
                 <th className="px-4 py-2.5">Assigned Adviser</th>
@@ -425,10 +434,10 @@ export default function Clients() {
                 return (
                   <tr key={client.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-2.5">
-                      <p className="font-semibold text-slate-900">{client.full_name}</p>
-                      <p className="text-[11px] text-slate-500">{client.email}</p>
+                      <p className="font-semibold text-body">{client.full_name}</p>
+                      <p className="text-[11px] text-muted">{client.email}</p>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-700">
+                    <td className="px-4 py-2.5 text-body">
                       {adviser ? adviser.full_name || adviser.role : 'Unassigned'}
                     </td>
                     <td className="px-4 py-2.5">
@@ -436,18 +445,18 @@ export default function Clients() {
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-20 rounded-sm bg-slate-100 overflow-hidden">
+                        <div className="h-1.5 w-20 rounded-sm bg-surface-alt overflow-hidden">
                           <div
                             className="h-full bg-teal-600"
                             style={{ width: `${Math.min(100, Math.max(0, client.completion || 0))}%` }}
                           />
                         </div>
-                        <span className="font-medium text-slate-700 tabular-nums">
+                        <span className="font-medium text-body tabular-nums">
                           {client.completion || 0}%
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-500">
+                    <td className="px-4 py-2.5 text-muted">
                       {formatDate(client.last_activity_at)}
                     </td>
                     <td className="px-4 py-2.5 text-right">
@@ -455,14 +464,14 @@ export default function Clients() {
                         <button
                           type="button"
                           onClick={() => openEditModal(client)}
-                          className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"
+                          className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-brand hover:bg-brand-soft"
                         >
                           <Pencil className="h-3 w-3" /> Details
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(client)}
-                          className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded p-1 text-muted hover:bg-rose-50 hover:text-rose-600"
                           title="Delete client"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -479,15 +488,15 @@ export default function Clients() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-md bg-white p-5 shadow-lg border border-slate-200">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <h2 className="text-sm font-semibold text-slate-900">
+          <div className="w-full max-w-md rounded-md bg-surface p-5 shadow-lg border border-border">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
+              <h2 className="text-sm font-semibold text-body">
                 {editingClient ? 'Edit Client Profile' : 'Add New Client'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded p-1 text-muted hover:bg-surface-alt hover:text-body"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -501,43 +510,43 @@ export default function Clients() {
 
             <form onSubmit={handleSave} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">Full Name</label>
+                <label className="block text-[11px] font-medium text-body mb-1">Full Name</label>
                 <input
                   required
                   type="text"
                   value={form.full_name}
                   onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
-                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                  className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">Email</label>
+                <label className="block text-[11px] font-medium text-body mb-1">Email</label>
                 <input
                   required
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                  className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">Phone</label>
+                <label className="block text-[11px] font-medium text-body mb-1">Phone</label>
                 <input
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                  className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-body mb-1">
                   Assigned Adviser
                 </label>
                 <select
                   required
                   value={form.adviser_id}
                   onChange={(e) => setForm((f) => ({ ...f, adviser_id: e.target.value }))}
-                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                  className="w-full rounded-md border border-border-strong px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 >
                   <option value="">Select adviser...</option>
                   {advisers.map((a) => (
@@ -547,18 +556,18 @@ export default function Clients() {
                   ))}
                 </select>
               </div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-body hover:bg-workspace"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-md bg-[#0d2c26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#155b50] disabled:opacity-60"
+                  className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Client'}
                 </button>
@@ -567,6 +576,21 @@ export default function Clients() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete client profile"
+        recordLabel={pendingDelete ? `${pendingDelete.full_name} (${pendingDelete.email})` : ''}
+        description="This will remove the client's assignments, responses, and submissions."
+        confirmLabel="Delete Client"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onCancel={() => {
+          setPendingDelete(null)
+          setDeleteError(null)
+        }}
+      />
     </div>
   )
 }

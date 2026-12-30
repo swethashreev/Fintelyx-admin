@@ -509,7 +509,7 @@ export default function Settings() {
               {advisers.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-6 text-center text-muted">
-                    No adviser records found.
+                    No advisers have been added yet.
                   </td>
                 </tr>
               )}

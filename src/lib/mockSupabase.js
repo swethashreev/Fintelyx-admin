@@ -314,6 +314,32 @@ function loadDb() {
             saveDb(parsed)
           }
         }
+        // Keep client_profiles.completion and status strictly synced to current client_financial_responses
+        if (Array.isArray(parsed.client_financial_responses) && Array.isArray(parsed.financial_checklist_sections)) {
+          const totalSections = parsed.financial_checklist_sections.filter((s) => s.is_published).length
+          let synced = false
+          parsed.client_profiles = parsed.client_profiles.map((cp) => {
+            const clientRows = parsed.client_financial_responses.filter((r) => r.client_id === cp.id)
+            const submittedIds = new Set(
+              clientRows.filter((r) => r.status === 'submitted').map((r) => r.section_id)
+            )
+            const completion = totalSections === 0 ? 0 : Math.round((submittedIds.size / totalSections) * 100)
+            const nextStatus =
+              totalSections > 0 && submittedIds.size === totalSections
+                ? 'complete'
+                : clientRows.length > 0
+                  ? 'in_progress'
+                  : 'pending'
+            if (cp.completion !== completion || cp.status !== nextStatus) {
+              synced = true
+              return { ...cp, completion, status: nextStatus }
+            }
+            return cp
+          })
+          if (synced) {
+            saveDb(parsed)
+          }
+        }
         return parsed
       }
     }
@@ -427,18 +453,20 @@ function createQueryBuilder(tableName) {
           if (
             tableName === 'client_financial_responses' &&
             prev.status === 'submitted' &&
-            item.status === 'draft'
+            item.status === 'draft' &&
+            !item.allowOverwriteSubmitted
           ) {
             result.push(prev)
             continue
           }
+          const { allowOverwriteSubmitted: _allowOverwrite, ...cleanItem } = item
           const merged = {
             ...prev,
-            ...item,
+            ...cleanItem,
             submitted_at:
-              item.status === 'submitted'
+              cleanItem.status === 'submitted'
                 ? prev.submitted_at || nowIso
-                : item.status === 'draft'
+                : cleanItem.status === 'draft'
                   ? null
                   : prev.submitted_at,
           }
@@ -479,7 +507,7 @@ function createQueryBuilder(tableName) {
           )
           const completedIds = new Set(
             clientRows
-              .filter((r) => r.status === 'submitted' || r.is_complete === true)
+              .filter((r) => r.status === 'submitted')
               .map((r) => r.section_id)
           )
           const completion = totalSections === 0 ? 0 : Math.round((completedIds.size / totalSections) * 100)
@@ -531,7 +559,7 @@ function createQueryBuilder(tableName) {
           )
           const completedIds = new Set(
             clientRows
-              .filter((r) => r.status === 'submitted' || r.is_complete === true)
+              .filter((r) => r.status === 'submitted')
               .map((r) => r.section_id)
           )
           const completion = totalSections === 0 ? 0 : Math.round((completedIds.size / totalSections) * 100)

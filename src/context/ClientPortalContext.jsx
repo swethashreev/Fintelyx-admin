@@ -165,10 +165,8 @@ export function ClientPortalProvider({ children }) {
         if (!localId) continue
         loadedRaw[localId] = fromSupabaseAnswers(localId, resp.answers || {})
         dbStatusMap[localId] = resp.status
-        if (resp.status === 'submitted' || resp.is_complete === true) {
-          completedMap[localId] = true
-        }
         if (resp.status === 'submitted') {
+          completedMap[localId] = true
           if (!latestSubmittedAt || new Date(resp.submitted_at) > new Date(latestSubmittedAt)) {
             latestSubmittedAt = resp.submitted_at
           }
@@ -480,15 +478,41 @@ export function ClientPortalProvider({ children }) {
 
   const markSectionComplete = useCallback(
     async (sectionId) => {
-      if (sectionDbStatus[sectionId] !== 'submitted') {
-        await saveSectionDraft(sectionId, { isComplete: true })
+      if (sectionDbStatus[sectionId] === 'submitted') {
+        setCompletedSections((prev) => ({ ...prev, [sectionId]: true }))
+        return
       }
-      setCompletedSections((prev) => ({
-        ...prev,
-        [sectionId]: true,
-      }))
+      const dbSectionId = sectionIdMap[sectionId]
+      const nowIso = new Date().toISOString()
+      setSavingSectionId(sectionId)
+      setDataError(null)
+      try {
+        if (supabase && clientId && dbSectionId) {
+          const payload = toSupabaseAnswers(sectionId, answers[sectionId], { isSubmitting: true })
+          const { error } = await supabase.from('client_financial_responses').upsert(
+            {
+              client_id: clientId,
+              section_id: dbSectionId,
+              answers: payload,
+              status: 'submitted',
+              is_complete: true,
+              saved_at: nowIso,
+            },
+            { onConflict: 'client_id,section_id' }
+          )
+          if (error) throw error
+        }
+        setSectionDbStatus((prev) => ({ ...prev, [sectionId]: 'submitted' }))
+        setCompletedSections((prev) => ({ ...prev, [sectionId]: true }))
+        await refreshProfile?.()
+      } catch (err) {
+        setDataError(err?.message || 'Failed to save section.')
+        throw err
+      } finally {
+        setSavingSectionId(null)
+      }
     },
-    [saveSectionDraft, sectionDbStatus]
+    [sectionDbStatus, sectionIdMap, clientId, answers, refreshProfile]
   )
 
   const submitQuestionnaire = useCallback(async () => {
@@ -579,11 +603,56 @@ export function ClientPortalProvider({ children }) {
     await refreshProfile()
   }, [clientId, refreshProfile])
 
-  const loadSampleData = useCallback(() => {
-    if (Object.values(sectionDbStatus).some((s) => s === 'submitted')) return
-    setAnswers(normalizeAnswers(clone(INITIAL_SAMPLE_ANSWERS)))
+  const loadSampleData = useCallback(async () => {
+    const firstFiveSections = QUESTIONNAIRE_SECTIONS.filter(
+      (s) => s.number >= 1 && s.number <= 5
+    )
+    const sampleNormalized = normalizeAnswers(clone(INITIAL_SAMPLE_ANSWERS))
+    const nowIso = new Date().toISOString()
+
+    // Merge only sections 1–5 into local answers; sections 6–12 remain completely untouched.
+    setAnswers((prev) => {
+      const next = { ...prev }
+      for (const section of firstFiveSections) {
+        next[section.id] = sampleNormalized[section.id]
+      }
+      return next
+    })
     setRecentActivity(INITIAL_SAVED_ACTIVITY)
-  }, [sectionDbStatus])
+
+    if (supabase && clientId) {
+      const statusUpdates = {}
+      for (const section of firstFiveSections) {
+        const dbSectionId = sectionIdMap[section.id]
+        if (!dbSectionId) continue
+        const payload = toSupabaseAnswers(section.id, sampleNormalized[section.id], {
+          isSubmitting: false,
+        })
+        await supabase.from('client_financial_responses').upsert(
+          {
+            client_id: clientId,
+            section_id: dbSectionId,
+            answers: payload,
+            status: 'draft',
+            is_complete: false,
+            saved_at: nowIso,
+            allowOverwriteSubmitted: true,
+          },
+          { onConflict: 'client_id,section_id' }
+        )
+        statusUpdates[section.id] = 'draft'
+      }
+      setSectionDbStatus((prev) => ({ ...prev, ...statusUpdates }))
+      setCompletedSections((prev) => {
+        const next = { ...prev }
+        for (const section of firstFiveSections) {
+          delete next[section.id]
+        }
+        return next
+      })
+      await refreshProfile?.()
+    }
+  }, [clientId, sectionIdMap, refreshProfile])
 
   const financialTotals = useMemo(() => calculateFinancialTotals(answers), [answers])
 

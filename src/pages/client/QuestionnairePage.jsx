@@ -117,7 +117,7 @@ export default function QuestionnairePage() {
     navigate(`/client/questionnaire/${QUESTIONNAIRE_SECTIONS[currentIndex - 1].id}`)
   }
 
-  const handleNext = () => {
+  const handleNext = async () => {
     const filteredSection = {
       ...activeSection,
       fields: (activeSection.fields || []).filter((f) => !isFieldHidden(activeSection.id, f.name)),
@@ -141,7 +141,7 @@ export default function QuestionnairePage() {
     }
 
     setErrorsBySection((prev) => ({ ...prev, [activeSection.id]: {} }))
-    markSectionComplete(activeSection.id)
+    await markSectionComplete(activeSection.id)
 
     if (isLast) {
       navigate('/client/review')

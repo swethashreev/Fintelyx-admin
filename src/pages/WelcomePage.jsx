@@ -119,15 +119,15 @@ export default function WelcomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto max-w-5xl px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-muted">
-          <p className="max-w-2xl leading-relaxed">
-            Mutual fund and financial planning workflows are subject to market and regulatory
-            considerations. Demo prototype — no real financial data or live backend.
-          </p>
-          <p className="shrink-0 font-medium text-body/80">
-            Fintelyx &middot; AMFI Registered Mutual Fund Distributor
-          </p>
+      <footer className="bg-surface">
+        <div className="mx-auto max-w-5xl px-6 pb-8">
+          <div className="border-t border-border pt-6 space-y-1 text-xs text-muted">
+            <p>
+              Mutual fund investments are subject to market risks. Read all scheme related documents
+              carefully.
+            </p>
+            <p>Fintelyx &middot; AMFI Registered Mutual Fund Distributor</p>
+          </div>
         </div>
       </footer>
     </div>
